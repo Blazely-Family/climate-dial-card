@@ -18,7 +18,7 @@ export function pickReadout(facts, mode, config, pending) {
     target,
     targetText: dual && pending == null ? `${fmt(c.low, c.step)}–${fmt(c.high, c.step)}` : fmt(target, c.step),
     unit: "°",
-    current: c.current,
+    current: facts.temperature ?? c.current,
     humidity: facts.humidity ?? c.humidity,
     dual,
   };

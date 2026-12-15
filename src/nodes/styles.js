@@ -54,6 +54,49 @@ export const STYLES = `
   .bottom .strip { position: absolute; inset: 0; height: 100%; background: var(--ha-card-background, var(--card-background-color, #1c1c1c)); border-radius: var(--cdc-radius); }
   .bottom [hidden] { display: none; }
 
+  /* Faces: "controls" (dial, − target +) and "readings" (room temperature + humidity, big).
+     Both stay in the page; switching cross-fades and scales so the change reads as one motion. */
+  .dial-slider, .centre { transition: opacity .3s ease, transform .45s cubic-bezier(.2, .8, .2, 1); }
+  .dial.face-readings .dial-slider { opacity: 0; transform: scale(.86); pointer-events: none; }
+  .dial.face-readings .centre { opacity: 0; transform: scale(.92); }
+  .dial.face-readings .centre * { pointer-events: none !important; }
+  .readings { position: absolute; inset: 6% 6% 24% 6%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+              pointer-events: none; opacity: 0; transform: scale(1.08); transition: opacity .3s ease .05s, transform .45s cubic-bezier(.2, .8, .2, 1); }
+  .dial.face-readings .readings { opacity: 1; transform: none; }
+  .readings .name { font-size: 6.5cqw; line-height: 1.3; font-weight: 500; color: var(--primary-text-color); }
+  .readings .word { font-size: 5.5cqw; line-height: 1.3; color: var(--secondary-text-color); transition: color .3s; }
+  .readings .big { font-size: 25cqw; line-height: 1.05; font-weight: 400; color: var(--primary-text-color); margin-top: 2cqw; }
+  .readings .big .unit { font-size: 9cqw; vertical-align: top; }
+  .readings .hum { display: inline-flex; align-items: center; gap: 1cqw; font-size: 9cqw; color: var(--secondary-text-color); --mdc-icon-size: 8cqw; }
+  .readings [hidden] { display: none; }
+  .centre .word { transition: color .3s; }
+  .chip { transition: opacity .25s, transform .3s cubic-bezier(.2, .8, .2, 1); }
+
+  /* The target number gives a small nudge when it changes. */
+  @keyframes cdc-bump { from { transform: translateY(-4%); opacity: .55; } to { transform: none; opacity: 1; } }
+  .centre .target.bump { animation: cdc-bump .25s ease-out; }
+
+  /* Fan picker (many speeds): slides up over the dial. */
+  .dial-area { position: relative; }
+  .fan-picker { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+                background: var(--ha-card-background, var(--card-background-color, #1c1c1c)); border-radius: var(--cdc-radius);
+                opacity: 0; visibility: hidden; transform: translateY(10%); transition: opacity .25s ease, transform .35s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .35s; }
+  .fan-picker.open { opacity: 1; visibility: visible; transform: none; transition: opacity .25s ease, transform .35s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+  .dial.picker-open { opacity: 0; transform: scale(.96); }
+  .dial { transition: opacity .25s ease, transform .35s cubic-bezier(.2, .8, .2, 1); }
+  .fan-picker .head { position: relative; display: flex; align-items: center; justify-content: center; min-height: 32px; }
+  .fan-picker .title { font-size: 14px; font-weight: 500; color: var(--primary-text-color); }
+  .fan-picker .close { position: absolute; right: 0; width: 32px; height: 32px; --control-button-background-opacity: 0; --control-button-padding: 0; --mdc-icon-size: 20px; }
+  .fan-picker .status { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; color: var(--primary-text-color); --mdc-icon-size: 20px; }
+  .fan-picker .status ha-svg-icon { color: var(--secondary-text-color); }
+  .fan-picker .speed { --control-slider-thickness: var(--cdc-row-height); --control-slider-border-radius: var(--cdc-radius); --control-slider-color: var(--cdc-option-color); }
+  .fan-picker .ticks { position: relative; height: 6px; margin: 4px 10px 0; }
+  .fan-picker .ticks span { position: absolute; top: 0; width: 3px; height: 6px; border-radius: 2px; transform: translateX(-50%); background: var(--secondary-text-color); opacity: .6; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before { transition: none !important; animation: none !important; }
+  }
+
   .mode-row { flex: none; display: flex; gap: 8px; height: var(--cdc-row-height); }
   .mode-row > * { min-width: 0; }
   .mode-row [hidden] { display: none; }

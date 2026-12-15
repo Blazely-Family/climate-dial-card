@@ -80,3 +80,40 @@ test("missing entity gives no climate facts", () => {
   const v = buildView(hassWith({}), { entity: "climate.nope" }, null);
   assert.equal(v.facts.climate, null);
 });
+
+test("faces: off and fan only show room readings, heat shows the dial", () => {
+  const off = buildView(hassWith(ducted), { entity: "climate.hall_ac" }, null);
+  assert.equal(off.face, "controls", "cooling has a target");
+  const states = structuredClone(fanHeater);
+  assert.equal(buildView(hassWith(states), heaterConfig, null).face, "readings", "fan only");
+  states["climate.study_heater"].state = "heat";
+  assert.equal(buildView(hassWith(states), heaterConfig, null).face, "controls");
+  states["climate.study_heater"].state = "off";
+  states["fan.study_heater"].state = "off";
+  assert.equal(buildView(hassWith(states), heaterConfig, null).face, "readings", "off");
+});
+
+test("fan with 10 speeds gets a slider and default Low/Med/High at 2, 5, 9", () => {
+  const v = buildView(hassWith(fanHeater), heaterConfig, null);
+  assert.equal(v.picker, "slider");
+  assert.deepEqual(v.shortcuts, [{ name: "Low", key: "20" }, { name: "Med", key: "50" }, { name: "High", key: "90" }]);
+});
+
+test("named fan modes give named shortcuts; 3 speeds use the strip", () => {
+  const v = buildView(hassWith(splitSystem), { entity: "climate.loft_ac" }, null);
+  assert.equal(v.picker, "strip");
+  const d = buildView(hassWith(ducted), { entity: "climate.hall_ac" }, null);
+  assert.equal(d.picker, "strip");
+});
+
+test("custom shortcuts replace the defaults; unknown levels are dropped", () => {
+  const v = buildView(hassWith(fanHeater), { ...heaterConfig, shortcuts: [{ name: "Quiet", level: "10" }, { name: "Blast", level: "100" }, { name: "Bad", level: "15" }] }, null);
+  assert.deepEqual(v.shortcuts, [{ name: "Quiet", key: "10" }, { name: "Blast", key: "100" }]);
+});
+
+test("picked temperature sensor overrides the device's reading", () => {
+  const states = { ...structuredClone(panelHeater), "sensor.den_temp": { state: "18.2", attributes: {} } };
+  const v = buildView(hassWith(states), { entity: "climate.den_panel", temperature_entity: "sensor.den_temp" }, null);
+  assert.equal(v.readout.current, 18.2);
+  assert.equal(v.dial.current, 18.2);
+});

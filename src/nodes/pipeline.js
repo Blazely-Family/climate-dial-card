@@ -5,7 +5,8 @@
  *        MODE_SOURCES   -> mode buttons        (all lists joined)
  *        LEVEL_SOURCES  -> fan levels          (first source that answers wins)
  *        OPTION_SOURCES -> option toggles      (all lists joined; first of a key wins)
- *   3. PICKERS   facts + found + config -> view   (current mode, colour, filtered items, words)
+ *   3. PICKERS   facts + found + config -> view   (current mode, colour, face, filtered items,
+ *                                                  shortcuts, words)
  *   4. PARTS     view -> HA elements on screen (render/*.js, created once, updated each time)
  * To add a feature, add a node file and list it here.
  */
@@ -13,6 +14,7 @@ import { readClimate } from "./read-climate.js";
 import { readFan } from "./read-fan.js";
 import { readPower } from "./read-power.js";
 import { readHumidity } from "./read-humidity.js";
+import { readTemperature } from "./read-temperature.js";
 import * as climateModes from "./modes/climate-modes.js";
 import * as fanOnlyMode from "./modes/fan-only-mode.js";
 import * as climateFanModes from "./levels/climate-fan-modes.js";
@@ -26,8 +28,13 @@ import { pickMode } from "./pick-mode.js";
 import { pickTone } from "./pick-tone.js";
 import { pickItems } from "./pick-items.js";
 import { pickReadout } from "./pick-readout.js";
+import { pickFace } from "./pick-face.js";
+import { pickShortcuts } from "./pick-shortcuts.js";
 
-export const READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity };
+/** Up to this many speeds the picker is a strip of cells; above it, a slider with shortcuts. */
+export const MAX_STRIP_SPEEDS = 5;
+
+export const READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature };
 
 export const MODE_SOURCES = [climateModes, fanOnlyMode];
 export const LEVEL_SOURCES = [climateFanModes, fanSpeeds];
@@ -69,6 +76,9 @@ export function buildView(hass, config, pending) {
     modes: items.modes,
     options: items.options,
     levels: items.levels,
+    shortcuts: pickShortcuts(items.levels, config),
+    picker: items.levels ? (items.levels.items.filter((l) => !l.auto).length > MAX_STRIP_SPEEDS ? "slider" : "strip") : null,
+    face: pickFace(mode, facts),
     fanOn,
     levelDisplay: config.level_display || "bars",
     glow: config.glow,
@@ -78,7 +88,7 @@ export function buildView(hass, config, pending) {
       max: c.max,
       step: c.step,
       value: readout?.target ?? undefined,
-      current: c.current,
+      current: facts.temperature ?? c.current,
       mode: mode === "cool" ? "end" : "start",
       inactive: !running,
       disabled: !c.available,

@@ -78,6 +78,14 @@ function readHumidity(hass, config) {
   return Number.isNaN(value) ? null : value;
 }
 
+// src/nodes/read-temperature.js
+function readTemperature(hass, config) {
+  if (!config.temperature_entity) return null;
+  const st = hass.states[config.temperature_entity];
+  const value = st ? Number(st.state) : NaN;
+  return Number.isNaN(value) ? null : value;
+}
+
 // src/nodes/modes/climate-modes.js
 var climate_modes_exports = {};
 __export(climate_modes_exports, {
@@ -87,6 +95,7 @@ __export(climate_modes_exports, {
 // node_modules/@mdi/js/mdi.js
 var mdiAccountArrowRight = "M18 16H14V18H18V20L21 17L18 14V16M11 4C8.8 4 7 5.8 7 8S8.8 12 11 12 15 10.2 15 8 13.2 4 11 4M11 14C6.6 14 3 15.8 3 18V20H12.5C12.2 19.2 12 18.4 12 17.5C12 16.3 12.3 15.2 12.9 14.1C12.3 14.1 11.7 14 11 14";
 var mdiArrowOscillating = "M6 14H9L5 18L1 14H4C4 11.3 5.7 6.6 11 6.1V8.1C7.6 8.6 6 11.9 6 14M20 14C20 11.3 18.3 6.6 13 6.1V8.1C16.4 8.7 18 11.9 18 14H15L19 18L23 14H20Z";
+var mdiClose = "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z";
 var mdiFan = "M12,11A1,1 0 0,0 11,12A1,1 0 0,0 12,13A1,1 0 0,0 13,12A1,1 0 0,0 12,11M12.5,2C17,2 17.11,5.57 14.75,6.75C13.76,7.24 13.32,8.29 13.13,9.22C13.61,9.42 14.03,9.73 14.35,10.13C18.05,8.13 22.03,8.92 22.03,12.5C22.03,17 18.46,17.1 17.28,14.73C16.78,13.74 15.72,13.3 14.79,13.11C14.59,13.59 14.28,14 13.88,14.34C15.87,18.03 15.08,22 11.5,22C7,22 6.91,18.42 9.27,17.24C10.25,16.75 10.69,15.71 10.89,14.79C10.4,14.59 9.97,14.27 9.65,13.87C5.96,15.85 2,15.07 2,11.5C2,7 5.56,6.89 6.74,9.26C7.24,10.25 8.29,10.68 9.22,10.87C9.41,10.39 9.73,9.97 10.14,9.65C8.15,5.96 8.94,2 12.5,2Z";
 var mdiFire = "M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2M14.5 17.5C14.22 17.74 13.76 18 13.4 18.1C12.28 18.5 11.16 17.94 10.5 17.28C11.69 17 12.4 16.12 12.61 15.23C12.78 14.43 12.46 13.77 12.33 13C12.21 12.26 12.23 11.63 12.5 10.94C12.69 11.32 12.89 11.7 13.13 12C13.9 13 15.11 13.44 15.37 14.8C15.41 14.94 15.43 15.08 15.43 15.23C15.46 16.05 15.1 16.95 14.5 17.5H14.5Z";
 var mdiHome = "M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z";
@@ -114,7 +123,8 @@ var ICONS = {
   thermometer: mdiThermometer,
   water: mdiWater,
   swing: mdiArrowOscillating,
-  reverse: mdiSwapHorizontal
+  reverse: mdiSwapHorizontal,
+  close: mdiClose
 };
 var MODE_ICONS = {
   off: mdiPower,
@@ -413,14 +423,47 @@ function pickReadout(facts, mode, config, pending) {
     target,
     targetText: dual && pending == null ? `${fmt(c.low, c.step)}\u2013${fmt(c.high, c.step)}` : fmt(target, c.step),
     unit: "\xB0",
-    current: c.current,
+    current: facts.temperature ?? c.current,
     humidity: facts.humidity ?? c.humidity,
     dual
   };
 }
 
+// src/nodes/pick-face.js
+var TARGET_MODES = ["heat", "cool", "heat_cool", "auto"];
+function pickFace(mode, facts) {
+  const c = facts.climate;
+  if (!c || !TARGET_MODES.includes(mode)) return "readings";
+  if (c.target == null && c.low == null) return "readings";
+  return "controls";
+}
+
+// src/nodes/pick-shortcuts.js
+var NAMED = [["Low", ["low"]], ["Med", ["medium", "mid"]], ["High", ["high"]]];
+var SPOTS = [["Low", 0.2], ["Med", 0.5], ["High", 0.9]];
+function pickShortcuts(levels, config) {
+  if (!levels) return [];
+  const speeds = levels.items.filter((l) => !l.auto);
+  if (speeds.length === 0) return [];
+  const keys = new Set(speeds.map((l) => l.key));
+  if (Array.isArray(config.shortcuts)) {
+    return config.shortcuts.filter((s) => s && s.name && keys.has(String(s.level))).map((s) => ({ name: String(s.name), key: String(s.level) }));
+  }
+  const named = NAMED.map(([name, words]) => {
+    const hit = speeds.find((l) => words.includes(String(l.key).toLowerCase()));
+    return hit ? { name, key: hit.key } : null;
+  });
+  if (named.every(Boolean)) return named;
+  const seen = /* @__PURE__ */ new Set();
+  return SPOTS.map(([name, at]) => {
+    const i = Math.min(speeds.length - 1, Math.max(0, Math.round(speeds.length * at) - 1));
+    return { name, key: speeds[i].key };
+  }).filter((s) => !seen.has(s.key) && seen.add(s.key));
+}
+
 // src/nodes/pipeline.js
-var READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity };
+var MAX_STRIP_SPEEDS = 5;
+var READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature };
 var MODE_SOURCES = [climate_modes_exports, fan_only_mode_exports];
 var LEVEL_SOURCES = [climate_fan_modes_exports, fan_speeds_exports];
 var OPTION_SOURCES = [fan_swing_exports, climate_swing_exports, fan_direction_exports, fan_presets_exports, climate_presets_exports];
@@ -458,6 +501,9 @@ function buildView(hass, config, pending) {
     modes: items.modes,
     options: items.options,
     levels: items.levels,
+    shortcuts: pickShortcuts(items.levels, config),
+    picker: items.levels ? items.levels.items.filter((l) => !l.auto).length > MAX_STRIP_SPEEDS ? "slider" : "strip" : null,
+    face: pickFace(mode, facts),
     fanOn,
     levelDisplay: config.level_display || "bars",
     glow: config.glow,
@@ -467,7 +513,7 @@ function buildView(hass, config, pending) {
       max: c.max,
       step: c.step,
       value: readout?.target ?? void 0,
-      current: c.current,
+      current: facts.temperature ?? c.current,
       mode: mode === "cool" ? "end" : "start",
       inactive: !running,
       disabled: !c.available
@@ -522,6 +568,49 @@ var STYLES = `
   .bottom .strip { position: absolute; inset: 0; height: 100%; background: var(--ha-card-background, var(--card-background-color, #1c1c1c)); border-radius: var(--cdc-radius); }
   .bottom [hidden] { display: none; }
 
+  /* Faces: "controls" (dial, \u2212 target +) and "readings" (room temperature + humidity, big).
+     Both stay in the page; switching cross-fades and scales so the change reads as one motion. */
+  .dial-slider, .centre { transition: opacity .3s ease, transform .45s cubic-bezier(.2, .8, .2, 1); }
+  .dial.face-readings .dial-slider { opacity: 0; transform: scale(.86); pointer-events: none; }
+  .dial.face-readings .centre { opacity: 0; transform: scale(.92); }
+  .dial.face-readings .centre * { pointer-events: none !important; }
+  .readings { position: absolute; inset: 6% 6% 24% 6%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+              pointer-events: none; opacity: 0; transform: scale(1.08); transition: opacity .3s ease .05s, transform .45s cubic-bezier(.2, .8, .2, 1); }
+  .dial.face-readings .readings { opacity: 1; transform: none; }
+  .readings .name { font-size: 6.5cqw; line-height: 1.3; font-weight: 500; color: var(--primary-text-color); }
+  .readings .word { font-size: 5.5cqw; line-height: 1.3; color: var(--secondary-text-color); transition: color .3s; }
+  .readings .big { font-size: 25cqw; line-height: 1.05; font-weight: 400; color: var(--primary-text-color); margin-top: 2cqw; }
+  .readings .big .unit { font-size: 9cqw; vertical-align: top; }
+  .readings .hum { display: inline-flex; align-items: center; gap: 1cqw; font-size: 9cqw; color: var(--secondary-text-color); --mdc-icon-size: 8cqw; }
+  .readings [hidden] { display: none; }
+  .centre .word { transition: color .3s; }
+  .chip { transition: opacity .25s, transform .3s cubic-bezier(.2, .8, .2, 1); }
+
+  /* The target number gives a small nudge when it changes. */
+  @keyframes cdc-bump { from { transform: translateY(-4%); opacity: .55; } to { transform: none; opacity: 1; } }
+  .centre .target.bump { animation: cdc-bump .25s ease-out; }
+
+  /* Fan picker (many speeds): slides up over the dial. */
+  .dial-area { position: relative; }
+  .fan-picker { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+                background: var(--ha-card-background, var(--card-background-color, #1c1c1c)); border-radius: var(--cdc-radius);
+                opacity: 0; visibility: hidden; transform: translateY(10%); transition: opacity .25s ease, transform .35s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .35s; }
+  .fan-picker.open { opacity: 1; visibility: visible; transform: none; transition: opacity .25s ease, transform .35s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+  .dial.picker-open { opacity: 0; transform: scale(.96); }
+  .dial { transition: opacity .25s ease, transform .35s cubic-bezier(.2, .8, .2, 1); }
+  .fan-picker .head { position: relative; display: flex; align-items: center; justify-content: center; min-height: 32px; }
+  .fan-picker .title { font-size: 14px; font-weight: 500; color: var(--primary-text-color); }
+  .fan-picker .close { position: absolute; right: 0; width: 32px; height: 32px; --control-button-background-opacity: 0; --control-button-padding: 0; --mdc-icon-size: 20px; }
+  .fan-picker .status { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; color: var(--primary-text-color); --mdc-icon-size: 20px; }
+  .fan-picker .status ha-svg-icon { color: var(--secondary-text-color); }
+  .fan-picker .speed { --control-slider-thickness: var(--cdc-row-height); --control-slider-border-radius: var(--cdc-radius); --control-slider-color: var(--cdc-option-color); }
+  .fan-picker .ticks { position: relative; height: 6px; margin: 4px 10px 0; }
+  .fan-picker .ticks span { position: absolute; top: 0; width: 3px; height: 6px; border-radius: 2px; transform: translateX(-50%); background: var(--secondary-text-color); opacity: .6; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before { transition: none !important; animation: none !important; }
+  }
+
   .mode-row { flex: none; display: flex; gap: 8px; height: var(--cdc-row-height); }
   .mode-row > * { min-width: 0; }
   .mode-row [hidden] { display: none; }
@@ -540,6 +629,7 @@ var STYLES = `
 var NEEDED = [
   "ha-control-circular-slider",
   "ha-control-select",
+  "ha-control-slider",
   "ha-control-button",
   "ha-control-button-group",
   "ha-svg-icon"
@@ -823,8 +913,8 @@ function create3(handlers) {
 }
 function update3(el, view) {
   const lv = view.levels;
-  el.hidden = !lv;
-  if (!lv) return;
+  el.hidden = !lv || view.mode === "off";
+  if (el.hidden) return;
   const speeds = lv.items.filter((l) => !l.auto);
   const cur = lv.currentItem;
   const auto = Boolean(cur && cur.auto);
@@ -967,6 +1057,164 @@ function update7(el, view) {
   el.style.setProperty("--cdc-glow", view.tone);
 }
 
+// src/nodes/render/render-readings.js
+function create8() {
+  const el = document.createElement("div");
+  el.className = "readings";
+  el.innerHTML = `<div class="name"></div><div class="word"></div><div class="big"><span class="value"></span><span class="unit">\xB0</span></div><div class="hum"><span></span></div>`;
+  const drop = document.createElement("ha-svg-icon");
+  drop.path = ICONS.water;
+  el.querySelector(".hum").prepend(drop);
+  return el;
+}
+function update8(el, view) {
+  const r2 = view.readout;
+  if (!r2) return;
+  el.querySelector(".name").textContent = r2.name;
+  const word = el.querySelector(".word");
+  word.textContent = r2.word;
+  word.style.color = view.running ? view.tone : "";
+  el.querySelector(".big").hidden = r2.current == null;
+  el.querySelector(".big .value").textContent = r2.current == null ? "" : String(r2.current);
+  const hum = el.querySelector(".hum");
+  hum.hidden = r2.humidity == null;
+  hum.lastChild.textContent = r2.humidity == null ? "" : `${Math.round(r2.humidity)}%`;
+}
+
+// src/nodes/render/render-fan-picker.js
+var speedsOf = (view) => view.levels.items.filter((l) => !l.auto);
+var isNumber = (s) => /^\d+$/.test(String(s));
+function statusText(view, previewIndex) {
+  const speeds = speedsOf(view);
+  const cur = previewIndex != null ? speeds[previewIndex - 1] : view.levels.currentItem;
+  if (!view.fanOn || !cur) return "Off";
+  if (cur.auto) return "Auto";
+  const i = speeds.indexOf(cur) + 1;
+  return isNumber(cur.name) ? `Speed ${i} of ${speeds.length}` : cur.name;
+}
+function create9(handlers) {
+  const el = document.createElement("div");
+  el.className = "fan-picker";
+  el.dataset.control = "fan-picker";
+  el.innerHTML = `<div class="head"><span class="title"></span></div><div class="status"><span></span></div><div class="slider-wrap"><div class="ticks"></div></div>`;
+  const fan = document.createElement("ha-svg-icon");
+  fan.path = MODE_ICONS.fan_only;
+  el.querySelector(".status").prepend(fan);
+  const close = document.createElement("ha-control-button");
+  close.className = "close";
+  close.label = "Close";
+  const x = document.createElement("ha-svg-icon");
+  x.path = ICONS.close;
+  close.append(x);
+  close.addEventListener("click", (e) => {
+    e.stopPropagation();
+    handlers.closePicker();
+  });
+  el.querySelector(".head").append(close);
+  const slider = document.createElement("ha-control-slider");
+  slider.className = "speed";
+  slider.min = 1;
+  slider.step = 1;
+  slider.setAttribute("tooltip-mode", "never");
+  slider.addEventListener("slider-moved", (e) => {
+    e.stopPropagation();
+    handlers.touchPicker();
+    el._preview = e.detail?.value ?? null;
+    el.querySelector(".status span").textContent = statusText(el._view, el._preview);
+  });
+  slider.addEventListener("value-changed", (e) => {
+    e.stopPropagation();
+    el._preview = null;
+    const level = speedsOf(el._view)[e.detail.value - 1];
+    if (level) handlers.pickLevel(level.key, { close: false });
+  });
+  el.querySelector(".slider-wrap").prepend(slider);
+  const select = document.createElement("ha-control-select");
+  select.className = "shortcuts";
+  select.addEventListener("value-changed", (e) => {
+    e.stopPropagation();
+    handlers.pickLevel(e.detail.value, { close: true });
+  });
+  el.append(select);
+  return el;
+}
+function update9(el, view) {
+  el._view = view;
+  if (!view.levels) return;
+  const speeds = speedsOf(view);
+  el.querySelector(".title").textContent = view.readout?.name || "";
+  if (el._preview == null) el.querySelector(".status span").textContent = statusText(view, null);
+  const slider = el.querySelector(".speed");
+  slider.max = Math.max(2, speeds.length);
+  const cur = view.levels.currentItem;
+  slider.value = view.fanOn && cur && !cur.auto ? speeds.indexOf(cur) + 1 : void 0;
+  slider.label = "Fan speed";
+  const ticks = el.querySelector(".ticks");
+  const marks = view.shortcuts.map((s) => speeds.findIndex((l) => l.key === s.key)).filter((i) => i >= 0);
+  const sig = marks.join(",") + "/" + speeds.length;
+  if (ticks.dataset.sig !== sig) {
+    ticks.replaceChildren(...marks.map((i) => {
+      const t = document.createElement("span");
+      t.style.left = `${speeds.length > 1 ? i / (speeds.length - 1) * 100 : 50}%`;
+      return t;
+    }));
+    ticks.dataset.sig = sig;
+  }
+  const auto = view.levels.items.find((l) => l.auto);
+  const select = el.querySelector(".shortcuts");
+  const options = [
+    ...auto ? [{ value: auto.key, label: "Auto" }] : [],
+    ...view.shortcuts.map((s) => ({ value: s.key, label: s.name }))
+  ];
+  select.options = options;
+  const exact = view.fanOn && cur && options.some((o) => o.value === cur.key);
+  select.value = exact ? cur.key : void 0;
+}
+
+// src/nodes/editor/editor-tidy.js
+var SHORTCUT_SLOTS = [1, 2, 3];
+var LISTS = {
+  modes: (found) => found.modes.map((m) => m.value),
+  options: (found) => found.options.map((o) => o.key),
+  levels: (found) => found.levels ? found.levels.levels.map((l) => l.key) : []
+};
+function fillDefaults(config, found) {
+  const data = { level_display: "bars", ...config };
+  for (const [key, all] of Object.entries(LISTS)) if (!Array.isArray(data[key])) data[key] = all(found);
+  (config.shortcuts || []).slice(0, SHORTCUT_SLOTS.length).forEach((s, i) => {
+    data[`shortcut_${i + 1}_name`] = s.name;
+    data[`shortcut_${i + 1}_level`] = String(s.level);
+  });
+  delete data.shortcuts;
+  return data;
+}
+function tidy(data, found) {
+  const out = { ...data };
+  for (const [key, all] of Object.entries(LISTS)) {
+    const every = all(found);
+    const picked = Array.isArray(out[key]) ? out[key] : every;
+    if (picked.length === every.length && every.every((k) => picked.includes(k))) delete out[key];
+  }
+  if (out.level_names) {
+    const names = Object.fromEntries(Object.entries(out.level_names).filter(([, v]) => v != null && String(v).trim() !== ""));
+    if (Object.keys(names).length) out.level_names = names;
+    else delete out.level_names;
+  }
+  const shortcuts = [];
+  for (const n of SHORTCUT_SLOTS) {
+    const name = String(out[`shortcut_${n}_name`] ?? "").trim();
+    const level = out[`shortcut_${n}_level`];
+    if (name && level != null && level !== "") shortcuts.push({ name, level: String(level) });
+    delete out[`shortcut_${n}_name`];
+    delete out[`shortcut_${n}_level`];
+  }
+  if (shortcuts.length) out.shortcuts = shortcuts;
+  else delete out.shortcuts;
+  if (out.level_display === "bars") delete out.level_display;
+  for (const key of Object.keys(out)) if (out[key] === "" || out[key] == null) delete out[key];
+  return out;
+}
+
 // src/nodes/editor/editor-schema.js
 var opts = (items, valueOf, labelOf) => items.map((i) => ({ value: String(valueOf(i)), label: labelOf(i) }));
 var LABELS = {
@@ -974,11 +1222,18 @@ var LABELS = {
   name: "Name (optional)",
   fan_entity: "Fan entity, for devices with a separate fan (optional)",
   power_entity: "Power switch (optional)",
-  humidity_entity: "Humidity sensor (optional)",
+  humidity_entity: "Humidity sensor, overrides the device (optional)",
+  temperature_entity: "Room temperature sensor, overrides the device (optional)",
   modes: "Mode buttons to show",
   options: "Option buttons to show",
   levels: "Fan levels to show",
   level_display: "Show fan levels as",
+  shortcut_1_name: "Shortcut 1 name",
+  shortcut_1_level: "Shortcut 1 speed",
+  shortcut_2_name: "Shortcut 2 name",
+  shortcut_2_level: "Shortcut 2 speed",
+  shortcut_3_name: "Shortcut 3 name",
+  shortcut_3_level: "Shortcut 3 speed",
   tap_action: "Tap on the card (default: nothing)",
   hold_action: "Hold (default: nothing)",
   double_tap_action: "Double tap (default: more info)"
@@ -998,7 +1253,8 @@ function buildSchema(found) {
     { type: "expandable", flatten: true, title: "Extra entities", schema: [
       { name: "fan_entity", selector: { entity: { domain: "fan" } } },
       { name: "power_entity", selector: { entity: { domain: "switch" } } },
-      { name: "humidity_entity", selector: { entity: { domain: "sensor", device_class: "humidity" } } }
+      { name: "humidity_entity", selector: { entity: { domain: "sensor", device_class: "humidity" } } },
+      { name: "temperature_entity", selector: { entity: { domain: "sensor", device_class: "temperature" } } }
     ] }
   ];
   if (show.length) schema.push({ type: "expandable", flatten: true, title: "What to show", schema: show });
@@ -1009,6 +1265,16 @@ function buildSchema(found) {
       title: "Fan level names (blank = default)",
       schema: levels.map((l) => ({ name: l.key, selector: { text: {} } }))
     });
+  }
+  const speeds = levels.filter((l) => !l.auto);
+  if (speeds.length > MAX_STRIP_SPEEDS) {
+    const levelOptions = opts(speeds, (l) => l.key, (l) => l.name);
+    schema.push({ type: "expandable", flatten: true, title: "Fan slider shortcuts (blank = Low / Med / High)", schema: SHORTCUT_SLOTS.flatMap((n) => [
+      { type: "grid", name: "", schema: [
+        { name: `shortcut_${n}_name`, selector: { text: {} } },
+        { name: `shortcut_${n}_level`, selector: { select: { mode: "dropdown", options: levelOptions } } }
+      ] }
+    ]) });
   }
   schema.push({ type: "expandable", flatten: true, title: "Tap, hold and double tap", schema: [
     { name: "tap_action", selector: { ui_action: {} } },
@@ -1021,34 +1287,6 @@ function levelLabel(found, key) {
   const level = found.levels?.levels.find((l) => l.key === key);
   if (!level) return key;
   return level.name === key ? level.name : `${level.name} (${key})`;
-}
-
-// src/nodes/editor/editor-tidy.js
-var LISTS = {
-  modes: (found) => found.modes.map((m) => m.value),
-  options: (found) => found.options.map((o) => o.key),
-  levels: (found) => found.levels ? found.levels.levels.map((l) => l.key) : []
-};
-function fillDefaults(config, found) {
-  const data = { level_display: "bars", ...config };
-  for (const [key, all] of Object.entries(LISTS)) if (!Array.isArray(data[key])) data[key] = all(found);
-  return data;
-}
-function tidy(data, found) {
-  const out = { ...data };
-  for (const [key, all] of Object.entries(LISTS)) {
-    const every = all(found);
-    const picked = Array.isArray(out[key]) ? out[key] : every;
-    if (picked.length === every.length && every.every((k) => picked.includes(k))) delete out[key];
-  }
-  if (out.level_names) {
-    const names = Object.fromEntries(Object.entries(out.level_names).filter(([, v]) => v != null && String(v).trim() !== ""));
-    if (Object.keys(names).length) out.level_names = names;
-    else delete out.level_names;
-  }
-  if (out.level_display === "bars") delete out.level_display;
-  for (const key of Object.keys(out)) if (out[key] === "" || out[key] == null) delete out[key];
-  return out;
 }
 
 // src/nodes/editor/editor.js
@@ -1082,7 +1320,8 @@ var ClimateDialCardEditor = class extends HTMLElement {
 
 // src/climate-dial-card.js
 var VERSION = "0.1.0";
-var STRIP_CLOSE_MS = 4e3;
+var CLOSE_MS = { strip: 4e3, slider: 8e3 };
+var BUMP_MS = 250;
 var ClimateDialCard = class extends HTMLElement {
   static getConfigElement() {
     return document.createElement("climate-dial-card-editor");
@@ -1094,7 +1333,7 @@ var ClimateDialCard = class extends HTMLElement {
   constructor() {
     super();
     this._target = createTargetControl(() => this._render());
-    this._stripOpen = false;
+    this._pickerOpen = false;
   }
   setConfig(config) {
     if (!config || !config.entity) throw new Error("Pick a climate entity");
@@ -1123,11 +1362,14 @@ var ClimateDialCard = class extends HTMLElement {
       preview: (value) => this._target.preview(value),
       commit: (value) => this._target.commit(this._hass, this._view.facts, value),
       nudge: (steps) => this._target.nudge(this._hass, this._view.facts, steps),
-      toggleStrip: () => this._setStrip(!this._stripOpen),
-      pickLevel: (key) => {
+      toggleStrip: () => this._setPicker(!this._pickerOpen),
+      closePicker: () => this._setPicker(false),
+      touchPicker: () => this._armPickerClose(),
+      pickLevel: (key, { close = true } = {}) => {
         const level = this._view.levels?.items.find((l) => l.key === key);
         if (level) level.run(this._hass);
-        this._setStrip(false);
+        if (close) this._setPicker(false);
+        else this._armPickerClose();
       },
       setMode: (mode) => setMode(this._hass, this._view.facts, mode),
       toggleOption: (key) => {
@@ -1136,11 +1378,17 @@ var ClimateDialCard = class extends HTMLElement {
       }
     };
   }
-  _setStrip(open) {
-    this._stripOpen = open && Boolean(this._view?.levels);
-    clearTimeout(this._stripTimer);
-    if (this._stripOpen) this._stripTimer = setTimeout(() => this._setStrip(false), STRIP_CLOSE_MS);
+  _setPicker(open) {
+    this._pickerOpen = open && Boolean(this._view?.levels);
+    this._armPickerClose();
     this._render();
+  }
+  /** (Re)starts the auto-close timer while a picker is open. */
+  _armPickerClose() {
+    clearTimeout(this._pickerTimer);
+    if (!this._pickerOpen) return;
+    const ms = CLOSE_MS[this._view?.picker] || CLOSE_MS.strip;
+    this._pickerTimer = setTimeout(() => this._setPicker(false), ms);
   }
   _build() {
     const root = this.shadowRoot || this.attachShadow({ mode: "open" });
@@ -1154,11 +1402,15 @@ var ClimateDialCard = class extends HTMLElement {
       chip: create3(h),
       stepper: create4(h),
       strip: create5(h),
-      modeRow: create6(h)
+      modeRow: create6(h),
+      readings: create8(),
+      fanPicker: create9(h)
     };
     const p = this._parts;
     const dialBox = root.querySelector(".dial");
-    dialBox.prepend(p.dial, p.centre);
+    dialBox.prepend(p.dial, p.centre, p.readings);
+    root.querySelector(".dial-area").append(p.fanPicker);
+    this._dialBox = dialBox;
     const target = p.centre.querySelector(".target");
     target.replaceWith(p.stepper);
     p.stepper.querySelector(".target-slot").append(target);
@@ -1186,11 +1438,29 @@ var ClimateDialCard = class extends HTMLElement {
     update4(this._parts.stepper, v);
     update5(this._parts.strip, v);
     update6(this._parts.modeRow, v);
-    const open = this._stripOpen && Boolean(v.levels);
-    this._parts.chip.classList.toggle("strip-hidden", open);
-    this._parts.strip.hidden = !open;
-    this._bottom.classList.toggle("strip-open", open);
+    update8(this._parts.readings, v);
+    update9(this._parts.fanPicker, v);
+    this._dialBox.classList.toggle("face-readings", v.face === "readings");
+    this._bumpTarget(v.readout?.targetText);
+    const open = this._pickerOpen && Boolean(v.levels);
+    const stripOpen = open && v.picker === "strip";
+    const sliderOpen = open && v.picker === "slider";
+    this._parts.chip.classList.toggle("strip-hidden", stripOpen);
+    this._parts.strip.hidden = !stripOpen;
+    this._parts.fanPicker.classList.toggle("open", sliderOpen);
+    this._dialBox.classList.toggle("picker-open", sliderOpen);
   }
+};
+ClimateDialCard.prototype._bumpTarget = function bumpTarget(text) {
+  if (this._lastTarget !== void 0 && text !== this._lastTarget) {
+    const t = this._parts.stepper.querySelector(".target");
+    t.classList.remove("bump");
+    void t.offsetWidth;
+    t.classList.add("bump");
+    clearTimeout(this._bumpTimer);
+    this._bumpTimer = setTimeout(() => t.classList.remove("bump"), BUMP_MS);
+  }
+  this._lastTarget = text;
 };
 if (!customElements.get("climate-dial-card-editor")) customElements.define("climate-dial-card-editor", ClimateDialCardEditor);
 if (!customElements.get("climate-dial-card")) customElements.define("climate-dial-card", ClimateDialCard);

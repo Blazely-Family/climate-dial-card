@@ -7,21 +7,29 @@ h3{font-weight:500;font-size:14px;margin:12px 0 6px}.row{display:flex;gap:8px;al
 <div id="root"></div>
 <script type="module">
 import { hassWith, ducted, splitSystem, fanHeater, panelHeater } from "../fixtures.js";
-const fh = structuredClone(fanHeater); fh["climate.study_heater"].state="heat";
-const all = hassWith({ ...ducted, ...splitSystem, ...fh, ...panelHeater });
-const cards = [
-  { entity: "climate.hall_ac" },
-  { entity: "climate.study_heater", fan_entity: "fan.study_heater", power_entity: "switch.study_heater_power", humidity_entity: "sensor.study_humidity" },
-  { entity: "climate.loft_ac" },
-  { entity: "climate.den_panel" },
+const heater = { entity: "climate.study_heater", fan_entity: "fan.study_heater", power_entity: "switch.study_heater_power", humidity_entity: "sensor.study_humidity" };
+const variant = (fn) => { const st = structuredClone(fanHeater); fn(st); return hassWith(st); };
+const heating = variant((st) => { st["climate.study_heater"].state = "heat"; st["fan.study_heater"].attributes.preset_mode = null; st["fan.study_heater"].attributes.percentage = 50; });
+const fanOnly = variant(() => {});
+const off = variant((st) => { st["fan.study_heater"].state = "off"; });
+const others = hassWith({ ...ducted, ...splitSystem, ...panelHeater });
+const rows = [
+  ["Heater states: heating, fan only, off, speed picker open", 220, 312, [[heater, heating], [heater, fanOnly], [heater, off], [heater, heating, "open"]]],
+  ["Other devices", 220, 312, [[{ entity: "climate.hall_ac" }, others], [{ entity: "climate.loft_ac" }, others], [{ entity: "climate.den_panel" }, others], [{ entity: "climate.hall_ac" }, others, "open"]]],
+  ["Tablet width 184", 184, 312, [[heater, heating], [heater, fanOnly], [heater, off], [heater, heating, "open"]]],
 ];
-const sizes = [["Kitchen slot 220 x 312 (6 x 5)",220,312],["Tablet slot 184 x 312",184,312],["Short slot 220 x 248 (6 x 4)",220,248]];
 const root = document.getElementById("root");
 await customElements.whenDefined("climate-dial-card");
-for (const [title,w,h] of sizes) {
-  const t=document.createElement("h3"); t.textContent=title; root.append(t);
-  const row=document.createElement("div"); row.className="row"; root.append(row);
-  for (const cfg of cards) { const box=document.createElement("div"); box.style.cssText=`width:${w}px;height:${h}px`; const c=document.createElement("climate-dial-card"); c.setConfig(cfg); box.append(c); row.append(box); c.hass=all; }
+const opens = [];
+for (const [title, w, h, cards] of rows) {
+  const t = document.createElement("h3"); t.textContent = title; root.append(t);
+  const row = document.createElement("div"); row.className = "row"; root.append(row);
+  for (const [cfg, hass, open] of cards) {
+    const box = document.createElement("div"); box.style.cssText = `width:${w}px;height:${h}px`;
+    const c = document.createElement("climate-dial-card"); c.setConfig(cfg); box.append(c); row.append(box); c.hass = hass;
+    if (open) opens.push(c);
+  }
 }
-window.openStrip = () => { const c=document.querySelectorAll("climate-dial-card")[1]; c.shadowRoot.querySelector(".chip").click(); };
+await new Promise((r) => setTimeout(r, 300));
+for (const c of opens) c.shadowRoot.querySelector(".chip").click();
 </script></body></html>

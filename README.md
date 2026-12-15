@@ -47,7 +47,8 @@ type: custom:climate-dial-card
 entity: climate.study_heater         # required
 fan_entity: fan.study_heater         # optional: a separate fan for the same device
 power_entity: switch.study_heater    # optional
-humidity_entity: sensor.study_humidity   # optional
+humidity_entity: sensor.study_humidity   # optional: overrides the device's own humidity
+temperature_entity: sensor.study_temp    # optional: overrides the device's own room temperature
 name: Study                          # optional
 modes: [off, fan_only, heat]         # optional: which mode buttons, unset = all
 options: [swing, "fan_preset:sleep"] # optional: which option buttons, unset = all

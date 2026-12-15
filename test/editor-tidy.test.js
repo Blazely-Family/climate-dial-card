@@ -35,3 +35,15 @@ test("bars icon draws one shape per bar", () => {
   assert.equal((barsPath(2, 3).match(/M/g) || []).length, 4, "2 solid + 1 outline (2 shapes)");
   assert.ok(barsPath(3, 10).length > 0);
 });
+
+test("shortcuts round-trip through the flat editor fields", () => {
+  const data = fillDefaults({ entity: "climate.hall_ac", shortcuts: [{ name: "Quiet", level: "Low" }] }, found);
+  assert.equal(data.shortcut_1_name, "Quiet");
+  assert.equal(data.shortcuts, undefined);
+  data.shortcut_2_name = "Max";
+  data.shortcut_2_level = "High";
+  data.shortcut_3_name = "No level";
+  const out = tidy(data, found);
+  assert.deepEqual(out.shortcuts, [{ name: "Quiet", level: "Low" }, { name: "Max", level: "High" }]);
+  assert.ok(!Object.keys(out).some((k) => k.startsWith("shortcut_")));
+});

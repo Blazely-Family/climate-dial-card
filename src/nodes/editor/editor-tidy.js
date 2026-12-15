@@ -3,8 +3,11 @@
  * and drops lists that are all ticked and level names left blank when saving.
  * In:  fillDefaults(config, found) -> data for the form
  *      tidy(data, found)           -> config to save
+ *      Shortcuts are saved as config.shortcuts = [{ name, level }] but edited as flat fields
+ *      shortcut_N_name / shortcut_N_level (ha-form has no list-of-rows field).
  * Out: plain objects
  */
+export const SHORTCUT_SLOTS = [1, 2, 3];
 const LISTS = {
   modes: (found) => found.modes.map((m) => m.value),
   options: (found) => found.options.map((o) => o.key),
@@ -14,6 +17,11 @@ const LISTS = {
 export function fillDefaults(config, found) {
   const data = { level_display: "bars", ...config };
   for (const [key, all] of Object.entries(LISTS)) if (!Array.isArray(data[key])) data[key] = all(found);
+  (config.shortcuts || []).slice(0, SHORTCUT_SLOTS.length).forEach((s, i) => {
+    data[`shortcut_${i + 1}_name`] = s.name;
+    data[`shortcut_${i + 1}_level`] = String(s.level);
+  });
+  delete data.shortcuts;
   return data;
 }
 
@@ -28,6 +36,15 @@ export function tidy(data, found) {
     const names = Object.fromEntries(Object.entries(out.level_names).filter(([, v]) => v != null && String(v).trim() !== ""));
     if (Object.keys(names).length) out.level_names = names; else delete out.level_names;
   }
+  const shortcuts = [];
+  for (const n of SHORTCUT_SLOTS) {
+    const name = String(out[`shortcut_${n}_name`] ?? "").trim();
+    const level = out[`shortcut_${n}_level`];
+    if (name && level != null && level !== "") shortcuts.push({ name, level: String(level) });
+    delete out[`shortcut_${n}_name`];
+    delete out[`shortcut_${n}_level`];
+  }
+  if (shortcuts.length) out.shortcuts = shortcuts; else delete out.shortcuts;
   if (out.level_display === "bars") delete out.level_display;
   for (const key of Object.keys(out)) if (out[key] === "" || out[key] == null) delete out[key];
   return out;

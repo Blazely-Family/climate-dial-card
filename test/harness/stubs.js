@@ -16,3 +16,7 @@ def("ha-control-circular-slider", class extends HTMLElement {
   _r(){ const R=145,C=2*Math.PI*R,arc=C*270/360; const f=this._v==null?0:Math.max(0,Math.min(1,(this._v-this._min)/(this._max-this._min)));
     const col=this._i?'#888':'var(--control-circular-slider-color)';
     this.innerHTML=`<svg viewBox="-160 -160 320 320" style="width:100%;display:block"><g transform="rotate(135)"><circle r="${R}" fill="none" stroke="#6f6f6f" stroke-opacity=".3" stroke-width="24" stroke-linecap="round" stroke-dasharray="${arc} ${C}"/><circle r="${R}" fill="none" stroke="${col}" stroke-width="24" stroke-linecap="round" stroke-dasharray="${arc*f} ${C}"/><g transform="rotate(${270*f})"><line x1="${R-10}" x2="${R+10}" y1="0" y2="0" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g></g></svg>`; } });
+def("ha-control-slider", class extends HTMLElement {
+  constructor(){super();this.attachShadow({mode:"open"});}
+  set value(v){this._v=v;this._r()} set max(v){this._max=v;this._r()} set min(v){this._min=v} set step(v){} set label(v){}
+  _r(){ const f=this._v==null?0:(this._v-(this._min??0))/((this._max??100)-(this._min??0)); this.shadowRoot.innerHTML=`<style>:host{display:block;height:var(--control-slider-thickness,40px)}.t{position:relative;height:100%;border-radius:var(--control-slider-border-radius,10px);overflow:hidden}.t::before{content:"";position:absolute;inset:0;background:#6f6f6f;opacity:.2}.f{position:absolute;left:0;top:0;bottom:0;width:${f*100}%;background:var(--control-slider-color)}</style><div class="t"><div class="f"></div></div>`; } });

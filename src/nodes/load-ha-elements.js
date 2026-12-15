@@ -8,6 +8,7 @@
 export const NEEDED = [
   "ha-control-circular-slider",
   "ha-control-select",
+  "ha-control-slider",
   "ha-control-button",
   "ha-control-button-group",
   "ha-svg-icon",

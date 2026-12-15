@@ -7,7 +7,7 @@ import {
   mdiPower, mdiFan, mdiSnowflake, mdiFire, mdiSunSnowflakeVariant, mdiWaterPercent,
   mdiThermostatAuto, mdiArrowOscillating, mdiSwapHorizontal, mdiPowerSleep, mdiLeaf,
   mdiSofa, mdiRocketLaunch, mdiHome, mdiAccountArrowRight, mdiMinus, mdiPlus,
-  mdiThermometer, mdiWater, mdiWeatherWindy, mdiRadiator,
+  mdiThermometer, mdiWater, mdiWeatherWindy, mdiRadiator, mdiClose,
 } from "@mdi/js";
 
 export const ICONS = {
@@ -17,6 +17,7 @@ export const ICONS = {
   water: mdiWater,
   swing: mdiArrowOscillating,
   reverse: mdiSwapHorizontal,
+  close: mdiClose,
 };
 
 export const MODE_ICONS = {

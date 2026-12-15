@@ -1,7 +1,7 @@
 /**
  * render-chip: the small fan-level chip in the dial's open bottom. Shows signal bars lit up
  * to the current level; "A" and pale bars on Auto; grey when the fan is off. Tapping it opens
- * the speed strip. Hidden when the device has no fan levels.
+ * the speed picker. Hidden when the device has no fan levels or is off.
  * In:  create(handlers) with handlers.toggleStrip(); update(el, view) with view.levels, view.fanOn
  * Out: an ha-control-button
  */
@@ -21,8 +21,8 @@ export function create(handlers) {
 
 export function update(el, view) {
   const lv = view.levels;
-  el.hidden = !lv;
-  if (!lv) return;
+  el.hidden = !lv || view.mode === "off";
+  if (el.hidden) return;
   const speeds = lv.items.filter((l) => !l.auto);
   const cur = lv.currentItem;
   const auto = Boolean(cur && cur.auto);
