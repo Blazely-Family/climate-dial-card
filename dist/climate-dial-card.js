@@ -856,6 +856,11 @@ var STYLES = `
   .number.big { font-size: 14cqw; width: 38cqw; text-align: center; }
   .number.big.hum { color: var(--secondary-text-color); }
   .face-readings .big-row { gap: 4cqw; }
+  /* Each reading: its icon in front (in place of the hidden balancing "\xB0"), and a slightly
+     larger unit than the target's, so "\xB0" and "%" read clearly at a glance. */
+  .number.big::before { content: none; }
+  .number.big .icon { --mdc-icon-size: .55em; color: var(--secondary-text-color); vertical-align: middle; margin-right: .04em; position: relative; top: -.08em; }
+  .number.big .unit { font-size: .52em; line-height: 1.2; }
   .number.speed { font-size: 17cqw; }
   .number.speed::before { content: none; }
   /* A word ("Auto") sits in the same slot as the number, so \u2212 and + never move. */
@@ -1374,7 +1379,9 @@ __export(render_readings_face_exports, {
 function create5() {
   const el = document.createElement("div");
   el.className = "face face-readings";
-  el.innerHTML = `<div class="big-row"><div class="number big temp"><span class="value"></span><span class="unit">\xB0</span></div><div class="number big hum"><span class="value"></span><span class="unit">%</span></div></div>`;
+  el.innerHTML = `<div class="big-row"><div class="number big temp"><ha-svg-icon class="icon"></ha-svg-icon><span class="value"></span><span class="unit">\xB0</span></div><div class="number big hum"><ha-svg-icon class="icon"></ha-svg-icon><span class="value"></span><span class="unit">%</span></div></div>`;
+  el.querySelector(".temp .icon").path = ICONS.thermometer;
+  el.querySelector(".hum .icon").path = ICONS.water;
   return el;
 }
 function show(slot, text) {
@@ -1939,7 +1946,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.26";
+var VERSION = "0.2.27";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, readingArcs: render_reading_arcs_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };

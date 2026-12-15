@@ -67,6 +67,11 @@ export const STYLES = `
   .number.big { font-size: 14cqw; width: 38cqw; text-align: center; }
   .number.big.hum { color: var(--secondary-text-color); }
   .face-readings .big-row { gap: 4cqw; }
+  /* Each reading: its icon in front (in place of the hidden balancing "°"), and a slightly
+     larger unit than the target's, so "°" and "%" read clearly at a glance. */
+  .number.big::before { content: none; }
+  .number.big .icon { --mdc-icon-size: .55em; color: var(--secondary-text-color); vertical-align: middle; margin-right: .04em; position: relative; top: -.08em; }
+  .number.big .unit { font-size: .52em; line-height: 1.2; }
   .number.speed { font-size: 17cqw; }
   .number.speed::before { content: none; }
   /* A word ("Auto") sits in the same slot as the number, so − and + never move. */
