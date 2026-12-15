@@ -1,0 +1,87 @@
+/**
+ * pipeline: the wiring. Lists which node runs at each stage; no logic of its own.
+ *   1. READERS   hass + config  -> facts           (each reader fills one key)
+ *   2. SOURCES   facts          -> what the device offers
+ *        MODE_SOURCES   -> mode buttons        (all lists joined)
+ *        LEVEL_SOURCES  -> fan levels          (first source that answers wins)
+ *        OPTION_SOURCES -> option toggles      (all lists joined; first of a key wins)
+ *   3. PICKERS   facts + found + config -> view   (current mode, colour, filtered items, words)
+ *   4. PARTS     view -> HA elements on screen (render/*.js, created once, updated each time)
+ * To add a feature, add a node file and list it here.
+ */
+import { readClimate } from "./read-climate.js";
+import { readFan } from "./read-fan.js";
+import { readPower } from "./read-power.js";
+import { readHumidity } from "./read-humidity.js";
+import * as climateModes from "./modes/climate-modes.js";
+import * as fanOnlyMode from "./modes/fan-only-mode.js";
+import * as climateFanModes from "./levels/climate-fan-modes.js";
+import * as fanSpeeds from "./levels/fan-speeds.js";
+import * as fanSwing from "./options/fan-swing.js";
+import * as climateSwing from "./options/climate-swing.js";
+import * as fanDirection from "./options/fan-direction.js";
+import * as fanPresets from "./options/fan-presets.js";
+import * as climatePresets from "./options/climate-presets.js";
+import { pickMode } from "./pick-mode.js";
+import { pickTone } from "./pick-tone.js";
+import { pickItems } from "./pick-items.js";
+import { pickReadout } from "./pick-readout.js";
+
+export const READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity };
+
+export const MODE_SOURCES = [climateModes, fanOnlyMode];
+export const LEVEL_SOURCES = [climateFanModes, fanSpeeds];
+export const OPTION_SOURCES = [fanSwing, climateSwing, fanDirection, fanPresets, climatePresets];
+
+/** Stage 1. In: hass, config. Out: facts = { climate, fan, power, humidity }. */
+export function readFacts(hass, config) {
+  const facts = {};
+  for (const [key, read] of Object.entries(READERS)) facts[key] = read(hass, config);
+  return facts;
+}
+
+/** Stage 2. In: facts. Out: found = { modes[], levels | null, options[] } (everything the device offers). */
+export function findOffers(facts) {
+  const modes = MODE_SOURCES.flatMap((s) => s.detect(facts));
+  let levels = null;
+  for (const s of LEVEL_SOURCES) { levels = s.detect(facts); if (levels) break; }
+  const seen = new Set();
+  const options = OPTION_SOURCES.flatMap((s) => s.detect(facts)).filter((o) => !seen.has(o.key) && seen.add(o.key));
+  return { modes, levels, options };
+}
+
+/** Stages 1-3. In: hass, config, pending target (or null). Out: view (everything the parts draw). */
+export function buildView(hass, config, pending) {
+  const facts = readFacts(hass, config);
+  const found = findOffers(facts);
+  const mode = pickMode(facts);
+  const items = pickItems(found, config);
+  const c = facts.climate;
+  const running = Boolean(mode && mode !== "off");
+  const readout = pickReadout(facts, mode, config, pending);
+  const fanOn = facts.fan ? facts.fan.on : running;
+  return {
+    facts,
+    found,
+    mode,
+    running,
+    tone: pickTone(running ? mode : "off"),
+    modes: items.modes,
+    options: items.options,
+    levels: items.levels,
+    fanOn,
+    levelDisplay: config.level_display || "bars",
+    glow: config.glow,
+    readout,
+    dial: c ? {
+      min: c.min,
+      max: c.max,
+      step: c.step,
+      value: readout?.target ?? undefined,
+      current: c.current,
+      mode: mode === "cool" ? "end" : "start",
+      inactive: !running,
+      disabled: !c.available,
+    } : { disabled: true },
+  };
+}

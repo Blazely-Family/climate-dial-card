@@ -1,0 +1,63 @@
+/**
+ * action tests: which service calls each press makes, using a fake hass.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildView } from "../src/nodes/pipeline.js";
+import { setMode } from "../src/nodes/act-mode.js";
+import { hassWith, ducted, fanHeater, panelHeater } from "./fixtures.js";
+
+const heaterConfig = { entity: "climate.study_heater", fan_entity: "fan.study_heater", power_entity: "switch.study_heater_power" };
+
+test("Off on a fan heater: fan off, then power off", async () => {
+  const hass = hassWith(fanHeater);
+  await setMode(hass, buildView(hass, heaterConfig, null).facts, "off");
+  assert.deepEqual(hass.calls, ['fan.turn_off {"entity_id":"fan.study_heater"}', 'switch.turn_off {"entity_id":"switch.study_heater_power"}']);
+});
+
+test("Heat on a heater that is powered off: power first, then heat", async () => {
+  const states = structuredClone(fanHeater);
+  states["switch.study_heater_power"].state = "off";
+  const hass = hassWith(states);
+  await setMode(hass, buildView(hass, heaterConfig, null).facts, "heat");
+  assert.deepEqual(hass.calls, ['switch.turn_on {"entity_id":"switch.study_heater_power"}', 'climate.set_hvac_mode {"entity_id":"climate.study_heater","hvac_mode":"heat"}']);
+});
+
+test("Fan on a heater without fan only mode: climate off, fan stays on", async () => {
+  const states = structuredClone(fanHeater);
+  states["climate.study_heater"].state = "heat";
+  const hass = hassWith(states);
+  await setMode(hass, buildView(hass, heaterConfig, null).facts, "fan_only");
+  assert.deepEqual(hass.calls, ['climate.set_hvac_mode {"entity_id":"climate.study_heater","hvac_mode":"off"}']);
+});
+
+test("Fan on a ducted AC uses its own fan only mode", async () => {
+  const hass = hassWith(ducted);
+  await setMode(hass, buildView(hass, { entity: "climate.hall_ac" }, null).facts, "fan_only");
+  assert.deepEqual(hass.calls, ['climate.set_hvac_mode {"entity_id":"climate.hall_ac","hvac_mode":"fan_only"}']);
+});
+
+test("levels and options make the right calls", async () => {
+  const hass = hassWith(fanHeater);
+  const v = buildView(hass, heaterConfig, null);
+  await v.levels.items.find((l) => l.key === "40").run(hass);
+  await v.levels.items.find((l) => l.key === "auto").run(hass);
+  await v.options.find((o) => o.key === "swing").run(hass);
+  await v.options.find((o) => o.key === "reverse").run(hass);
+  await v.options.find((o) => o.key === "fan_preset:sleep_wind").run(hass);
+  assert.deepEqual(hass.calls, [
+    'fan.set_percentage {"entity_id":"fan.study_heater","percentage":40}',
+    'fan.set_preset_mode {"entity_id":"fan.study_heater","preset_mode":"auto"}',
+    'fan.oscillate {"entity_id":"fan.study_heater","oscillating":false}',
+    'fan.set_direction {"entity_id":"fan.study_heater","direction":"reverse"}',
+    'fan.set_preset_mode {"entity_id":"fan.study_heater","preset_mode":"sleep_wind"}',
+  ]);
+});
+
+test("climate preset button selects it; the lit one does nothing without a none preset", async () => {
+  const hass = hassWith(panelHeater);
+  const v = buildView(hass, { entity: "climate.den_panel" }, null);
+  await v.options.find((o) => o.label === "Eco").run(hass);
+  await v.options.find((o) => o.label === "Full").run(hass);
+  assert.deepEqual(hass.calls, ['climate.set_preset_mode {"entity_id":"climate.den_panel","preset_mode":"eco"}']);
+});

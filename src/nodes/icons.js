@@ -1,0 +1,44 @@
+/**
+ * icons: every icon the card uses, as MDI path data (bundled at build time, so no icon font needed).
+ * In:  nothing
+ * Out: ICONS (name -> SVG path), MODE_ICONS (hvac mode -> path), PRESET_ICONS (preset name -> path)
+ */
+import {
+  mdiPower, mdiFan, mdiSnowflake, mdiFire, mdiSunSnowflakeVariant, mdiWaterPercent,
+  mdiThermostatAuto, mdiArrowOscillating, mdiSwapHorizontal, mdiPowerSleep, mdiLeaf,
+  mdiSofa, mdiRocketLaunch, mdiHome, mdiAccountArrowRight, mdiMinus, mdiPlus,
+  mdiThermometer, mdiWater, mdiWeatherWindy, mdiRadiator,
+} from "@mdi/js";
+
+export const ICONS = {
+  minus: mdiMinus,
+  plus: mdiPlus,
+  thermometer: mdiThermometer,
+  water: mdiWater,
+  swing: mdiArrowOscillating,
+  reverse: mdiSwapHorizontal,
+};
+
+export const MODE_ICONS = {
+  off: mdiPower,
+  fan_only: mdiFan,
+  cool: mdiSnowflake,
+  heat: mdiFire,
+  heat_cool: mdiSunSnowflakeVariant,
+  dry: mdiWaterPercent,
+  auto: mdiThermostatAuto,
+};
+
+export const PRESET_ICONS = {
+  sleep: mdiPowerSleep,
+  sleep_wind: mdiPowerSleep,
+  eco: mdiLeaf,
+  comfort: mdiSofa,
+  boost: mdiRocketLaunch,
+  home: mdiHome,
+  away: mdiAccountArrowRight,
+  natural: mdiWeatherWindy,
+  natural_wind: mdiWeatherWindy,
+  breeze: mdiWeatherWindy,
+  full: mdiRadiator,
+};

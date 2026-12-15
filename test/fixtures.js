@@ -1,0 +1,32 @@
+/**
+ * fixtures: made-up Home Assistant states for the tests. No real house data.
+ * Out: hassWith(states) -> a fake hass that records service calls in hass.calls
+ */
+export function hassWith(states) {
+  const calls = [];
+  return {
+    states,
+    calls,
+    config: { unit_system: { temperature: "°C" } },
+    callService: (domain, service, data) => { calls.push(`${domain}.${service} ${JSON.stringify(data)}`); return Promise.resolve(); },
+  };
+}
+
+export const ducted = {
+  "climate.hall_ac": { state: "cool", attributes: { hvac_modes: ["fan_only", "dry", "cool", "heat", "heat_cool", "off"], min_temp: 16, max_temp: 30, target_temp_step: 1, fan_modes: ["Low", "Mid", "High"], fan_mode: "Mid", temperature: 22, current_temperature: 24, friendly_name: "Hall AC" } },
+};
+
+export const splitSystem = {
+  "climate.loft_ac": { state: "off", attributes: { hvac_modes: ["off", "heat", "cool"], min_temp: 16, max_temp: 30, fan_modes: ["auto", "minimum", "low", "medium-high", "max"], fan_mode: "auto", swing_modes: ["off", "vertical", "horizontal"], swing_mode: "vertical", temperature: 21, current_temperature: 20, friendly_name: "Loft AC" } },
+};
+
+export const fanHeater = {
+  "climate.study_heater": { state: "off", attributes: { hvac_modes: ["off", "heat"], min_temp: 1, max_temp: 37, temperature: 23.5, current_temperature: 22.1, friendly_name: "Study Heater" } },
+  "fan.study_heater": { state: "on", attributes: { preset_modes: ["low", "medium", "high", "auto", "sleep_wind"], preset_mode: "auto", percentage: 20, percentage_step: 10, oscillating: true, direction: "forward", supported_features: 63 } },
+  "switch.study_heater_power": { state: "on", attributes: {} },
+  "sensor.study_humidity": { state: "47.4", attributes: { device_class: "humidity" } },
+};
+
+export const panelHeater = {
+  "climate.den_panel": { state: "heat", attributes: { hvac_modes: ["heat", "off"], min_temp: 7, max_temp: 35, target_temp_step: 1, preset_modes: ["Full", "eco"], preset_mode: "Full", temperature: 21, current_temperature: 19, friendly_name: "Den Panel" } },
+};

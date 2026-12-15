@@ -1,0 +1,16 @@
+{
+  "name": "climate-dial-card",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Home Assistant dashboard card: thermostat dial with fan speed, swing and presets in one compact card",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/climate-dial-card.js --bundle --format=esm --outfile=dist/climate-dial-card.js",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "@mdi/js": "7.4.47",
+    "esbuild": "0.24.0"
+  }
+}

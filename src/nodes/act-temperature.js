@@ -1,0 +1,67 @@
+/**
+ * act-temperature: the target temperature control behind the dial and the -/+ buttons.
+ * Shows a new target at once ("pending") and sends one service call once the presses stop.
+ * In:  createTargetControl(onChange) -> control; onChange() is called whenever pending changes
+ * Out: control = {
+ *        pending,                          // number or null
+ *        nudge(hass, facts, steps),        // -/+ : move by whole steps, send after a pause
+ *        preview(value),                   // dial being dragged: show only
+ *        commit(hass, facts, value),       // dial let go: send now
+ *        sync(facts) }                     // drop pending once HA reports it back
+ */
+import { callService } from "./call-service.js";
+
+const SEND_AFTER_MS = 700;
+const FORGET_AFTER_MS = 5000;
+
+const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+const roundTo = (v, step) => Math.round(v / step) * step;
+
+function send(hass, facts, value) {
+  const c = facts.climate;
+  const dual = c.target == null && c.low != null && c.high != null;
+  if (dual) {
+    const shift = value - c.low;
+    return callService(hass, "climate.set_temperature", c.id, { target_temp_low: value, target_temp_high: c.high + shift });
+  }
+  return callService(hass, "climate.set_temperature", c.id, { temperature: value });
+}
+
+export function createTargetControl(onChange) {
+  let pending = null;
+  let sendTimer = null;
+  let forgetTimer = null;
+
+  const set = (value) => { pending = value; onChange(); };
+  const forgetLater = () => {
+    clearTimeout(forgetTimer);
+    forgetTimer = setTimeout(() => { if (!sendTimer) set(null); }, FORGET_AFTER_MS);
+  };
+  const sendNow = (hass, facts) => {
+    clearTimeout(sendTimer);
+    sendTimer = null;
+    send(hass, facts, pending);
+    forgetLater();
+  };
+
+  return {
+    get pending() { return pending; },
+    nudge(hass, facts, steps) {
+      const c = facts.climate;
+      if (!c) return;
+      const base = pending ?? c.target ?? c.low ?? c.min;
+      set(clamp(roundTo(base + steps * c.step, c.step), c.min, c.max));
+      clearTimeout(sendTimer);
+      sendTimer = setTimeout(() => sendNow(hass, facts), SEND_AFTER_MS);
+    },
+    preview(value) { set(value); },
+    commit(hass, facts, value) { set(value); sendNow(hass, facts); },
+    sync(facts) {
+      const c = facts.climate;
+      if (pending != null && !sendTimer && c && (c.target === pending || c.low === pending)) {
+        clearTimeout(forgetTimer);
+        pending = null;
+      }
+    },
+  };
+}
