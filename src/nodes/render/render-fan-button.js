@@ -1,15 +1,15 @@
 /**
  * render-fan-button: the fan button at the start of the row under the dial: a fan icon, then
- * the speed as a wedge that fills up (fan-gauge), then an arrow. When there is no speed to
- * gauge it says so in words instead of the wedge: "Auto", or "Off".
- * Pressing it opens or closes the fan picker (the arrow flips).
+ * the speed as a wedge that fills up (fan-gauge). When there is no speed to gauge it says so
+ * in words instead of the wedge: "Auto", or "Off".
+ * Pressing it opens the fan picker, which takes this row's place until it is closed.
  * Hidden when the device has no fan levels; dimmed and not pressable while the fan is off.
  * In:  create(handlers) with handlers.togglePicker()
  *      update(el, view) with view.levels, view.fanLabel, view.fanGauge, view.fanReady,
  *      view.dial.disabled
  * Out: an ha-control-button.fan-button
  */
-import { ICONS, MODE_ICONS } from "../icons.js";
+import { MODE_ICONS } from "../icons.js";
 import { fanGauge, setFanGauge } from "./fan-gauge.js";
 
 export function create(handlers) {
@@ -21,10 +21,6 @@ export function create(handlers) {
   fan.className = "fan-icon";
   fan.path = MODE_ICONS.fan_only;
   el.querySelector(".label").prepend(fan, fanGauge());
-  const chevron = document.createElement("ha-svg-icon");
-  chevron.className = "chevron";
-  chevron.path = ICONS.chevronDown;
-  el.querySelector(".label").append(chevron);
   el.addEventListener("click", (e) => { e.stopPropagation(); handlers.togglePicker(); });
   return el;
 }

@@ -1,6 +1,6 @@
 /**
- * render-fan-picker: the fan picker for fans with many speeds. It takes the dial's place when
- * the fan button is pressed (only possible while the fan is running).
+ * render-fan-picker: the fan picker for fans with many speeds. While open it takes the place of
+ * the dial and the fan row (only possible while the fan is running).
  *   Top:    the readout, laid out like the dial's face: "Fan speed", the speed big, "of 10".
  *           On a short card it folds into one line. Close button in the corner.
  *   Middle: HA's slider at the row height, one detent per speed with a mark at each.

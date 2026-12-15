@@ -1,8 +1,9 @@
 /**
  * styles: all the card's CSS in one place.
- * Layout, top to bottom: the dial area (dial with the words inside it; the slider fan picker
- * takes its place when open), the fan row (fan button | option toggles; the strip
- * fan picker takes its place when open), the mode row. Both rows are the same height (HA's
+ * Layout, top to bottom: the upper part (the dial area, with the words inside the dial, and the
+ * fan row: fan button | option toggles), then the mode row. An open fan picker takes the fan
+ * row's place: the strip (few speeds) swaps into the row; the slider picker (many speeds) lies
+ * over the whole upper part, dial included. Both rows are the same height (HA's
  * feature height) and the same gap apart.
  * Sizes inside the dial scale with the dial (container query units, clamped so text stays
  * readable), so the same card fits a wide slot and a narrow one.
@@ -32,6 +33,7 @@ export const STYLES = `
 
   /* Dial area: the dial is the biggest that fits. Its ring is open at the bottom, so only the
      top 87% of the square is drawn on; the square may hang 13% below the area, unseen. */
+  .upper { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--cdc-gap); container-type: size; }
   .dial-area { position: relative; flex: 1; min-height: 0; container-type: size; display: flex; justify-content: center; align-items: center; }
   .dial { --cdc-dial: min(100cqw, 100cqh / .87); position: relative; flex: none; width: var(--cdc-dial); margin-bottom: calc(var(--cdc-dial) * -.13); aspect-ratio: 1; container-type: inline-size; transition: opacity .25s ease, transform .4s var(--cdc-ease); }
   .dial-slider { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .35s ease, transform .5s var(--cdc-ease); }
@@ -72,19 +74,16 @@ export const STYLES = `
   .fan-row ha-control-button::part(button) { transition: color .3s ease; }
   .fan-button { flex: 1 0 auto; max-width: 100%; min-width: 0; width: auto; }
   .fan-row:not(.split) .fan-button { flex: 1; }
-  .fan-button .label { display: inline-flex; align-items: center; justify-content: center; gap: 2px; max-width: 100%; box-sizing: border-box; padding: 0 6px 0 10px; font-size: 14px; font-weight: 500; }
+  .fan-button .label { display: inline-flex; align-items: center; justify-content: center; gap: 2px; max-width: 100%; box-sizing: border-box; padding: 0 8px; font-size: 14px; font-weight: 500; }
   .fan-button .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fan-button .fan-icon { flex: none; margin-inline-end: 4px; --mdc-icon-size: 20px; }
   /* The wedge: the faint one is the whole range, the solid one is cut off at the speed. */
-  .gauge { position: relative; flex: none; width: 24px; height: 16px; margin-inline-end: 2px; }
+  .gauge { position: relative; flex: none; width: 24px; height: 16px; }
   .gauge span { position: absolute; inset: 0; }
   .gauge svg { display: block; width: 100%; height: 100%; }
   .gauge .range { opacity: .25; }
   .gauge .level { clip-path: inset(0 calc(100% - var(--share, 0) * 100%) 0 0); transition: clip-path .35s var(--cdc-ease); }
-  .fan-button .chevron { flex: none; --mdc-icon-size: 18px; color: var(--secondary-text-color); transition: transform .35s var(--cdc-ease); }
-  .fan-button.open .chevron { transform: rotate(180deg); }
   .fan-button.idle { pointer-events: none; --control-button-icon-color: var(--secondary-text-color); } /* fan off: nothing to pick */
-  .fan-button.idle .chevron { display: none; }
   .divider { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--divider-color, rgba(127, 127, 127, .3)); }
   .fan-row:not(.split) .divider { display: none; }
   .options { flex: 0 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; }
@@ -99,9 +98,7 @@ export const STYLES = `
   .fan-strip ha-control-select { flex: 1; min-width: 0; --control-select-color: var(--cdc-option-color); }
   .fan-strip .close { flex: none; width: var(--cdc-row-height); --control-button-icon-color: var(--secondary-text-color); }
   @container (max-width: 190px) {
-    .fan-button .label { font-size: 13px; padding: 0 4px 0 6px; }
-    .fan-row.split .chevron { display: none; }
-    .fan-row.split .fan-button .label { padding: 0 6px; }
+    .fan-button .label { font-size: 13px; padding: 0 6px; }
     .fan-row, .options { gap: 2px; }
     .divider { margin: 0 2px; }
     .fan-picker .shortcuts, .fan-strip ha-control-select { font-size: 12px; }
@@ -112,18 +109,21 @@ export const STYLES = `
      that styles tile feature rows gets the same look here. */
   ha-control-select { flex: none; --control-select-thickness: var(--cdc-row-height); --control-select-border-radius: var(--cdc-radius); --control-select-button-border-radius: var(--cdc-radius); --control-select-padding: 0; }
 
-  /* Slider picker (many speeds): takes the dial's place (the dial fades back, the picker rises
-     in). The readout takes the room above the slider and is set like the dial's face: caption,
-     big value, small line. Slider and buttons are the same height as the rows below. */
-  .fan-picker { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: clamp(6px, 5cqh, 12px);
+  /* Slider picker (many speeds): lies over the dial and the fan row (both fade back, the picker
+     rises in). The readout takes the room above the slider and is set like the dial's face:
+     caption, big value, small line. The slider and the buttons are rows like the others, and
+     the buttons sit exactly where the fan row was. */
+  .fan-picker { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: var(--cdc-gap);
                 opacity: 0; visibility: hidden; transform: translateY(12px);
                 transition: opacity .2s ease, transform .4s var(--cdc-ease), visibility 0s linear .4s; }
   .fan-picker.open { opacity: 1; visibility: visible; transform: none; transition: opacity .3s ease .08s, transform .4s var(--cdc-ease) .08s, visibility 0s; }
   .dial.picker-open { opacity: 0; transform: scale(.94); pointer-events: none; }
+  .fan-row { transition: opacity .25s ease; }
+  .fan-row.picker-open { opacity: 0; pointer-events: none; }
   .readout { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; color: var(--primary-text-color); }
   .readout .caption { font-size: 14px; line-height: 1.25; font-weight: 500; }
-  .readout .value { max-width: 100%; font-size: 40px; line-height: 1; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .readout .value.word { font-size: 26px; line-height: 40px; }
+  .readout .value { max-width: 100%; font-size: clamp(28px, 17cqh, 40px); line-height: 1; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .readout .value.word { font-size: clamp(22px, 11cqh, 26px); line-height: clamp(28px, 17cqh, 40px); }
   .readout .of:empty { display: none; }
   .readout .of { font-size: 13px; line-height: 1.3; color: var(--secondary-text-color); }
   .fan-picker .close { position: absolute; top: 0; inset-inline-end: 0; width: 32px; height: 32px; --control-button-background-opacity: 0; --control-button-padding: 0; --control-button-icon-color: var(--secondary-text-color); --mdc-icon-size: 20px; }
@@ -134,11 +134,13 @@ export const STYLES = `
   .ticks { --m: calc(var(--cdc-row-height) / 8); }
   .ticks span { position: absolute; top: 36%; height: 28%; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--primary-text-color); opacity: .22;
                 left: calc(var(--m) + 2px + (100% - 2 * var(--m) - 4px) * var(--at)); }
-  /* Short card (no room for the big readout): it folds into one line beside the close button. */
-  @container (max-height: 177px) {
+  /* Very short card (no room for the big readout): it folds into one line right above the
+     slider, with the close button on the same line. */
+  @container (max-height: 165px) {
+    .fan-picker { justify-content: flex-end; }
     .readout { flex: none; height: 28px; flex-direction: row; justify-content: flex-start; gap: .35em; padding-inline: 4px 32px; }
     .readout .caption, .readout .value, .readout .value.word, .readout .of { font-size: 14px; line-height: 28px; font-weight: 500; color: var(--primary-text-color); }
-    .fan-picker .close { width: 28px; height: 28px; }
+    .fan-picker .close { top: auto; bottom: calc(2 * (var(--cdc-row-height) + var(--cdc-gap))); width: 28px; height: 28px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
