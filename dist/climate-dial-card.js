@@ -693,6 +693,20 @@ function pickReadingArcs(readout, unit) {
   };
 }
 
+// src/nodes/apply-holds.js
+function actualPicks(mode, items) {
+  const picks = { mode, level: items.levels?.current ?? null };
+  for (const o of items.options) picks[`option:${o.key}`] = Boolean(o.on);
+  return picks;
+}
+function applyHolds(mode, items, held = {}) {
+  const options = items.options.map((o) => `option:${o.key}` in held ? { ...o, on: held[`option:${o.key}`] } : o);
+  let levels = items.levels;
+  const heldLevel = levels && "level" in held ? levels.items.find((l) => l.key === held.level) : null;
+  if (heldLevel) levels = { ...levels, current: heldLevel.key, currentItem: heldLevel };
+  return { mode: "mode" in held ? held.mode : mode, items: { ...items, options, levels } };
+}
+
 // src/nodes/pipeline.js
 var MAX_BUTTON_SPEEDS = 3;
 var READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature, features: readFeatures };
@@ -717,11 +731,12 @@ function findOffers(facts) {
   const options = OPTION_SOURCES.flatMap((s) => s.detect(facts)).filter((o) => !seen.has(o.key) && seen.add(o.key));
   return { modes, levels, options };
 }
-function buildView(hass, config, pending, fanPending = null) {
+function buildView(hass, config, pending, fanPending = null, held = {}) {
   const facts = readFacts(hass, config);
   const found = findOffers(facts);
-  const mode = pickMode(facts);
-  const items = pickItems(found, config);
+  const reportedMode = pickMode(facts);
+  const reportedItems = pickItems(found, config);
+  const { mode, items } = applyHolds(reportedMode, reportedItems, held);
   const c = facts.climate;
   const running = Boolean(mode && mode !== "off");
   const readout = pickReadout(facts, mode, config, pending);
@@ -732,6 +747,7 @@ function buildView(hass, config, pending, fanPending = null) {
   return {
     facts,
     found,
+    actual: actualPicks(reportedMode, reportedItems),
     mode,
     running,
     tone: pickTone(running ? mode : "off"),
@@ -1063,6 +1079,55 @@ function createTargetControl(onChange) {
       }
     }
   };
+}
+
+// src/nodes/act-hold.js
+var RECHECK_MS = 2e3;
+var SETTLE_MS = 500;
+var MAX_MS = 1e4;
+var wait = (ms, timers) => new Promise((resolve) => timers.push(setTimeout(resolve, ms)));
+function createHolds(onChange) {
+  const holds = /* @__PURE__ */ new Map();
+  const standing = (key, entry) => holds.get(key) === entry;
+  const release = (key, entry) => {
+    if (!standing(key, entry)) return;
+    entry.timers.forEach(clearTimeout);
+    holds.delete(key);
+    onChange();
+  };
+  return {
+    get held() {
+      return Object.fromEntries([...holds].map(([k, e]) => [k, e.value]));
+    },
+    hold(key, value, work, recheck) {
+      const old = holds.get(key);
+      if (old) old.timers.forEach(clearTimeout);
+      const entry = { value, timers: [] };
+      holds.set(key, entry);
+      entry.timers.push(setTimeout(() => release(key, entry), MAX_MS));
+      Promise.resolve(work).catch(() => {
+      }).then(() => wait(RECHECK_MS, entry.timers)).then(() => standing(key, entry) && recheck ? recheck() : null).catch(() => {
+      }).then(() => wait(SETTLE_MS, entry.timers)).then(() => release(key, entry));
+      onChange();
+    },
+    sync(actual) {
+      let dropped = false;
+      for (const [key, entry] of holds) {
+        if (actual[key] === entry.value) {
+          entry.timers.forEach(clearTimeout);
+          holds.delete(key);
+          dropped = true;
+        }
+      }
+      return dropped;
+    }
+  };
+}
+
+// src/nodes/act-recheck.js
+function recheckEntities(hass, facts) {
+  const ids = [facts.climate, facts.fan, facts.power].filter(Boolean).map((e) => e.id);
+  return ids.length ? callService(hass, "homeassistant.update_entity", ids) : Promise.resolve();
 }
 
 // src/nodes/act-card.js
@@ -1414,7 +1479,7 @@ function findPath(icon) {
   return svgIcon?.shadowRoot?.querySelector("svg path") || null;
 }
 var TRIES = 20;
-var wait = (ms) => new Promise((r) => setTimeout(r, ms));
+var wait2 = (ms) => new Promise((r) => setTimeout(r, ms));
 function measure(icon) {
   const path = findPath(icon);
   if (!path || !path.getAttribute("d")) return null;
@@ -1430,7 +1495,7 @@ async function centreIconInk(icon) {
   for (let i = 0; i < TRIES && !box; i++) {
     await icon.updateComplete;
     box = measure(icon);
-    if (!box) await wait(100);
+    if (!box) await wait2(100);
   }
   if (!box) return;
   const dx = BOX / 2 - (box.x + box.width / 2);
@@ -1856,7 +1921,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.23";
+var VERSION = "0.2.24";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, readingArcs: render_reading_arcs_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };
@@ -1872,6 +1937,7 @@ var ClimateDialCard = class extends HTMLElement {
     super();
     this._target = createTargetControl(() => this._render());
     this._fanSpeed = createFanSpeedControl(() => this._render());
+    this._holds = createHolds(() => this._render());
     this._pickerOpen = false;
   }
   setConfig(config) {
@@ -1897,6 +1963,7 @@ var ClimateDialCard = class extends HTMLElement {
   }
   /** Handlers the parts call when pressed. Each routes to one action node. */
   get _handlers() {
+    const recheck = () => recheckEntities(this._hass, this._view.facts);
     return {
       preview: (value, kind) => kind === "fan" ? this._fanSpeed.preview(value) : this._target.preview(value),
       commit: (value, kind) => kind === "fan" ? this._fanSpeed.commit(this._hass, this._view.levels, value) : this._target.commit(this._hass, this._view.facts, value),
@@ -1907,14 +1974,15 @@ var ClimateDialCard = class extends HTMLElement {
       touchPicker: () => this._armPickerClose(),
       pickLevel: (key, { close = true } = {}) => {
         const level = this._view.levels?.items.find((l) => l.key === key);
-        if (level) level.run(this._hass);
+        if (level) this._holds.hold("level", key, level.run(this._hass), recheck);
         if (close) this._setPicker(false);
         else this._armPickerClose();
       },
-      setMode: (mode) => setMode(this._hass, this._view.facts, mode),
+      setMode: (mode) => this._holds.hold("mode", mode, setMode(this._hass, this._view.facts, mode), recheck),
       toggleOption: (key) => {
         const option = this._view.options.find((o) => o.key === key);
-        if (option) option.run(this._hass);
+        if (!option || `option:${key}` in this._holds.held) return;
+        this._holds.hold(`option:${key}`, !option.on, option.run(this._hass), recheck);
       }
     };
   }
@@ -1952,7 +2020,9 @@ var ClimateDialCard = class extends HTMLElement {
     if (!this._hass || !this._config || !this._ready) return;
     if (!this._card) this._build();
     this._target.sync(readFacts(this._hass, this._config));
-    this._view = buildView(this._hass, this._config, this._target.pending, this._fanSpeed.pending);
+    const build = () => buildView(this._hass, this._config, this._target.pending, this._fanSpeed.pending, this._holds.held);
+    this._view = build();
+    if (this._holds.sync(this._view.actual)) this._view = build();
     this._fanSpeed.sync(this._view.levels);
     const v = this._view;
     if (!v.facts.climate) {

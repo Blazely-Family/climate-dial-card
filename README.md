@@ -103,13 +103,16 @@ hass + config
    │     then ADJUSTERS: apply-target-step (card settings that override what the device says)
    ▼  2. SOURCES  (modes/, levels/, options/)   facts → what the device offers
    │     each file: detect(facts) → items, each item knows its own service call
+   │     then HOLDS: apply-holds (the user's picks shown until HA reports them back)
    ▼  3. PICKERS  (pick-*.js)            facts + settings → view
    │     pick-mode, pick-tone, pick-items (filters + names), pick-readout, pick-face,
    │     pick-shortcuts, pick-fan-label, pick-fan-gauge, pick-fan-ready, pick-options-ready, pick-fan-dial, pick-reading-arcs
    ▼  4. PARTS    (render/*.js)          view → HA elements (made once, updated after)
    │     dial, reading-arcs, centre, target-face, readings-face, fan-face, fan-button, options, fan-picker, fan-strip, mode-row, glow
    ▼  5. ACTIONS  (act-*.js)             presses → service calls
-         act-mode (rules across climate/fan/power), act-temperature (batched target), act-fan-speed (batched fan speed on the dial), act-card (tap/hold/double tap)
+         act-mode (rules across climate/fan/power), act-temperature (batched target), act-fan-speed (batched fan speed on the dial),
+         act-hold (keeps a picked mode, level or option on screen until HA agrees), act-recheck (asks HA to
+         read the device once more when a pick hasn't shown up 2 s after its calls finished), act-card (tap/hold/double tap)
 ```
 
 | file | job |
@@ -117,7 +120,7 @@ hass + config
 | `src/climate-dial-card.js` | the card element: builds the parts once, runs the pipeline on each update, routes presses |
 | `src/nodes/pipeline.js` | wiring only |
 | `src/nodes/read-*.js` | turn one entity into plain facts |
-| `src/nodes/apply-*.js` | card settings that override a fact (e.g. the target step) |
+| `src/nodes/apply-*.js` | things laid over the facts: card settings (e.g. the target step) and the user's picks still on their way (apply-holds) |
 | `src/nodes/modes/*.js` | mode buttons: the climate's own modes, and a Fan mode for devices with a separate fan |
 | `src/nodes/levels/*.js` | fan levels: from a combined device's speed feature, climate fan modes, or a fan entity's speeds |
 | `src/nodes/options/*.js` | one file per kind of toggle: fan swing, climate swing, direction (from a combined device's feature or a fan entity), fan presets, climate presets |

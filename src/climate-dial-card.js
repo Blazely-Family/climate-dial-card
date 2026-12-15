@@ -10,6 +10,8 @@ import { loadHaElements } from "./nodes/load-ha-elements.js";
 import { setMode } from "./nodes/act-mode.js";
 import { createTargetControl } from "./nodes/act-temperature.js";
 import { createFanSpeedControl } from "./nodes/act-fan-speed.js";
+import { createHolds } from "./nodes/act-hold.js";
+import { recheckEntities } from "./nodes/act-recheck.js";
 import { runCardAction } from "./nodes/act-card.js";
 import { detectGesture } from "./nodes/detect-gesture.js";
 import * as dial from "./nodes/render/render-dial.js";
@@ -26,7 +28,7 @@ import * as fanPicker from "./nodes/render/render-fan-picker.js";
 import * as fanStrip from "./nodes/render/render-fan-strip.js";
 import { ClimateDialCardEditor } from "./nodes/editor/editor.js";
 
-const VERSION = "0.2.23";
+const VERSION = "0.2.24";
 /** The fan picker closes itself this long after the last touch. */
 const PICKER_CLOSE_MS = 8000;
 const BUMP_MS = 250;
@@ -44,6 +46,7 @@ class ClimateDialCard extends HTMLElement {
     super();
     this._target = createTargetControl(() => this._render());
     this._fanSpeed = createFanSpeedControl(() => this._render());
+    this._holds = createHolds(() => this._render());
     this._pickerOpen = false;
   }
 
@@ -64,6 +67,7 @@ class ClimateDialCard extends HTMLElement {
 
   /** Handlers the parts call when pressed. Each routes to one action node. */
   get _handlers() {
+    const recheck = () => recheckEntities(this._hass, this._view.facts);
     return {
       preview: (value, kind) => (kind === "fan" ? this._fanSpeed.preview(value) : this._target.preview(value)),
       commit: (value, kind) => (kind === "fan" ? this._fanSpeed.commit(this._hass, this._view.levels, value) : this._target.commit(this._hass, this._view.facts, value)),
@@ -74,13 +78,16 @@ class ClimateDialCard extends HTMLElement {
       touchPicker: () => this._armPickerClose(),
       pickLevel: (key, { close = true } = {}) => {
         const level = this._view.levels?.items.find((l) => l.key === key);
-        if (level) level.run(this._hass);
+        if (level) this._holds.hold("level", key, level.run(this._hass), recheck);
         if (close) this._setPicker(false); else this._armPickerClose();
       },
-      setMode: (mode) => setMode(this._hass, this._view.facts, mode),
+      setMode: (mode) => this._holds.hold("mode", mode, setMode(this._hass, this._view.facts, mode), recheck),
       toggleOption: (key) => {
         const option = this._view.options.find((o) => o.key === key);
-        if (option) option.run(this._hass);
+        /* A second press while the first is still on its way is ignored: run() toggles from
+           what HA reports, so it would only send the same change again. */
+        if (!option || `option:${key}` in this._holds.held) return;
+        this._holds.hold(`option:${key}`, !option.on, option.run(this._hass), recheck);
       },
     };
   }
@@ -122,7 +129,9 @@ class ClimateDialCard extends HTMLElement {
     if (!this._hass || !this._config || !this._ready) return;
     if (!this._card) this._build();
     this._target.sync(readFacts(this._hass, this._config));
-    this._view = buildView(this._hass, this._config, this._target.pending, this._fanSpeed.pending);
+    const build = () => buildView(this._hass, this._config, this._target.pending, this._fanSpeed.pending, this._holds.held);
+    this._view = build();
+    if (this._holds.sync(this._view.actual)) this._view = build(); /* HA now agrees with a pick: draw from HA */
     this._fanSpeed.sync(this._view.levels);
     const v = this._view;
     if (!v.facts.climate) {

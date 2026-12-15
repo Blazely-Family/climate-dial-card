@@ -6,6 +6,7 @@
  *        MODE_SOURCES   -> mode buttons        (all lists joined)
  *        LEVEL_SOURCES  -> fan levels          (first source that answers wins)
  *        OPTION_SOURCES -> option toggles      (all lists joined; first of a key wins)
+ *      HOLDS     the user's standing picks laid over the reported mode, options and level
  *   3. PICKERS   facts + found + config -> view   (current mode, colour, face, filtered items,
  *                                                  shortcuts, fan label, gauge, ready, fan dial,
  *                                                  reading arcs, words)
@@ -42,6 +43,7 @@ import { pickFanGauge } from "./pick-fan-gauge.js";
 import { pickOptionsReady } from "./pick-options-ready.js";
 import { pickFanDial } from "./pick-fan-dial.js";
 import { pickReadingArcs } from "./pick-reading-arcs.js";
+import { applyHolds, actualPicks } from "./apply-holds.js";
 
 /** Up to this many speeds the fan picker is a row of buttons; above it, a slider with shortcuts. */
 export const MAX_BUTTON_SPEEDS = 3;
@@ -71,12 +73,17 @@ export function findOffers(facts) {
   return { modes, levels, options };
 }
 
-/** Stages 1-3. In: hass, config, pending target (or null), pending fan speed (or null). Out: view (everything the parts draw). */
-export function buildView(hass, config, pending, fanPending = null) {
+/**
+ * Stages 1-3. In: hass, config, pending target (or null), pending fan speed (or null),
+ * held picks (from act-hold, or {}). Out: view (everything the parts draw); view.actual holds
+ * the mode, level and options as HA reports them, for act-hold's sync.
+ */
+export function buildView(hass, config, pending, fanPending = null, held = {}) {
   const facts = readFacts(hass, config);
   const found = findOffers(facts);
-  const mode = pickMode(facts);
-  const items = pickItems(found, config);
+  const reportedMode = pickMode(facts);
+  const reportedItems = pickItems(found, config);
+  const { mode, items } = applyHolds(reportedMode, reportedItems, held);
   const c = facts.climate;
   const running = Boolean(mode && mode !== "off");
   const readout = pickReadout(facts, mode, config, pending);
@@ -87,6 +94,7 @@ export function buildView(hass, config, pending, fanPending = null) {
   return {
     facts,
     found,
+    actual: actualPicks(reportedMode, reportedItems),
     mode,
     running,
     tone: pickTone(running ? mode : "off"),
