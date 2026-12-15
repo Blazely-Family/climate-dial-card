@@ -7,7 +7,8 @@
  *        LEVEL_SOURCES  -> fan levels          (first source that answers wins)
  *        OPTION_SOURCES -> option toggles      (all lists joined; first of a key wins)
  *   3. PICKERS   facts + found + config -> view   (current mode, colour, face, filtered items,
- *                                                  shortcuts, fan label, gauge, ready, fan dial, words)
+ *                                                  shortcuts, fan label, gauge, ready, fan dial,
+ *                                                  reading arcs, words)
  *   4. PARTS     view -> HA elements on screen (render/*.js, created once, updated each time)
  * To add a feature, add a node file and list it here.
  */
@@ -37,6 +38,7 @@ import { pickFanReady } from "./pick-fan-ready.js";
 import { pickFanGauge } from "./pick-fan-gauge.js";
 import { pickOptionsReady } from "./pick-options-ready.js";
 import { pickFanDial } from "./pick-fan-dial.js";
+import { pickReadingArcs } from "./pick-reading-arcs.js";
 
 /** Up to this many speeds the fan picker is a row of buttons; above it, a slider with shortcuts. */
 export const MAX_BUTTON_SPEEDS = 3;
@@ -99,6 +101,7 @@ export function buildView(hass, config, pending, fanPending = null) {
     fanOn,
     glow: config.glow,
     readout,
+    arcs: pickReadingArcs(readout, c?.unit),
     dial: !c ? { disabled: true } : face === "fan" ? {
       kind: "fan",
       min: fanDial.min,

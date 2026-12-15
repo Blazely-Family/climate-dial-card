@@ -480,8 +480,8 @@ function pickShortcuts(levels, config) {
     return top.key === named[2].key ? named : [named[0], named[1], { name: top.name, key: top.key }];
   }
   const seen = /* @__PURE__ */ new Set();
-  return SPOTS.map(([name, at]) => {
-    const i = Math.min(speeds.length - 1, Math.max(0, Math.round(speeds.length * at) - 1));
+  return SPOTS.map(([name, at2]) => {
+    const i = Math.min(speeds.length - 1, Math.max(0, Math.round(speeds.length * at2) - 1));
     return { name, key: speeds[i].key };
   }).filter((s) => !seen.has(s.key) && seen.add(s.key));
 }
@@ -597,6 +597,20 @@ function pickFanDial(levels, pending) {
   };
 }
 
+// src/nodes/pick-reading-arcs.js
+var SCALES = { "\xB0F": { low: 50, high: 95, cold: 64, warm: 77 }, "\xB0C": { low: 10, high: 35, cold: 18, warm: 25 } };
+var share = (v, low, high) => Math.min(1, Math.max(0, (v - low) / (high - low)));
+function pickReadingArcs(readout, unit) {
+  if (!readout) return { temp: null, hum: null };
+  const s = SCALES[unit] || SCALES["\xB0C"];
+  const t = readout.current;
+  const h = readout.humidity;
+  return {
+    temp: t == null ? null : { share: share(t, s.low, s.high), tone: t < s.cold ? "cold" : t > s.warm ? "warm" : "mild" },
+    hum: h == null ? null : { share: share(h, 0, 100) }
+  };
+}
+
 // src/nodes/pipeline.js
 var MAX_BUTTON_SPEEDS = 3;
 var READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature };
@@ -653,6 +667,7 @@ function buildView(hass, config, pending, fanPending = null) {
     fanOn,
     glow: config.glow,
     readout,
+    arcs: pickReadingArcs(readout, c?.unit),
     dial: !c ? { disabled: true } : face === "fan" ? {
       kind: "fan",
       min: fanDial.min,
@@ -741,8 +756,23 @@ var STYLES = `
   .face { transition: opacity .3s ease .12s, transform .5s var(--cdc-ease) .1s; }
   .dial:not([data-face="controls"]) .face-controls, .dial:not([data-face="readings"]) .face-readings, .dial:not([data-face="fan"]) .face-fan { opacity: 0; transition: opacity .14s ease, transform .3s ease; }
   .dial:not([data-face="controls"]) .face-controls, .dial:not([data-face="fan"]) .face-fan { transform: scale(.8); }
-  .dial:not([data-face="readings"]) .face-readings { transform: scale(1.15); }
+  .dial:not([data-face="readings"]) .face-readings { transform: translateY(18cqw) scale(.45); } /* the big reading grows up out of the small line, and sinks back into it */
   .dial:not([data-face="controls"]) .face-controls .step, .dial:not([data-face="fan"]) .face-fan .step { pointer-events: none; }
+  /* Reading arcs (readings face): the room temperature up the left half of the ring, the
+     humidity up the right half. They grow in after the dial turns away, and drain as it comes
+     back. Round ends like HA's ring; a fill is hidden while it is empty, so no stray dot shows. */
+  .reading-arcs { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .reading-arcs path { fill: none; stroke-width: 24; stroke-linecap: round; }
+  .reading-arcs .track { stroke: var(--control-circular-slider-background, var(--disabled-color)); opacity: 0; transition: opacity .15s ease; }
+  .reading-arcs .fill { opacity: 0; stroke-dasharray: var(--arc-length) var(--arc-length); stroke-dashoffset: calc(var(--arc-length) * (1 - var(--share, 0)));
+                        transition: stroke-dashoffset .25s ease, opacity .1s ease, stroke .4s ease; } /* leaving: gone before the drain shows its round ends */
+  .dial[data-face="readings"] .reading-arcs .track:not(.none) { opacity: var(--control-circular-slider-background-opacity, .3); transition: opacity .4s ease .15s; }
+  .dial[data-face="readings"] .reading-arcs .fill:not(.none) { opacity: 1; transition: stroke-dashoffset 1s var(--cdc-ease) .25s, opacity .2s ease .25s, stroke .4s ease; }
+  .reading-arcs .fill.hum { stroke: var(--cdc-humidity-color, var(--info-color, #039be5)); }
+  .dial[data-face="readings"] .reading-arcs .fill.hum:not(.none) { transition-delay: .4s, .4s, 0s; } /* humidity follows the temperature in */
+  .reading-arcs .fill.temp[data-tone="cold"] { stroke: var(--cdc-temp-cold-color, var(--state-climate-cool-color, #2b9af9)); }
+  .reading-arcs .fill.temp[data-tone="mild"] { stroke: var(--cdc-temp-mild-color, var(--success-color, #43a047)); }
+  .reading-arcs .fill.temp[data-tone="warm"] { stroke: var(--cdc-temp-warm-color, var(--state-climate-heat-color, #ff8100)); }
   .dial[data-face="readings"] .dial-slider { opacity: 0; transform: scale(.9) rotate(-24deg); pointer-events: none; }
 
   /* The target number gives a small nudge when it changes. */
@@ -1065,11 +1095,55 @@ function update2(el, view) {
   word.style.color = view.running ? view.tone : "";
 }
 
+// src/nodes/render/render-reading-arcs.js
+var render_reading_arcs_exports = {};
+__export(render_reading_arcs_exports, {
+  create: () => create3,
+  update: () => update3
+});
+var R = 145;
+var GAP_DEG = 5;
+var HALF_DEG = 135 - GAP_DEG / 2;
+var LENGTH = Math.PI * R * HALF_DEG / 180;
+var at = (deg) => {
+  const r = deg * Math.PI / 180;
+  return `${(160 + R * Math.cos(r)).toFixed(2)} ${(160 + R * Math.sin(r)).toFixed(2)}`;
+};
+var LEFT = `M ${at(135)} A ${R} ${R} 0 0 1 ${at(135 + HALF_DEG)}`;
+var RIGHT = `M ${at(45)} A ${R} ${R} 0 0 0 ${at(45 - HALF_DEG)}`;
+function create3() {
+  const ns = "http://www.w3.org/2000/svg";
+  const el = document.createElementNS(ns, "svg");
+  el.setAttribute("class", "reading-arcs");
+  el.setAttribute("viewBox", "0 0 320 320");
+  el.setAttribute("aria-hidden", "true");
+  el.innerHTML = [
+    ["track temp", LEFT],
+    ["track hum", RIGHT],
+    ["fill temp", LEFT],
+    ["fill hum", RIGHT]
+  ].map(([cls, d]) => `<path class="${cls}" d="${d}" pathLength="${LENGTH.toFixed(2)}" />`).join("");
+  el.style.setProperty("--arc-length", LENGTH.toFixed(2));
+  return el;
+}
+function update3(el, view) {
+  const arcs = view.arcs || { temp: null, hum: null };
+  const shown = view.face === "readings";
+  for (const key of ["temp", "hum"]) {
+    const a = arcs[key];
+    const fill = el.querySelector(`.fill.${key}`);
+    el.querySelector(`.track.${key}`).classList.toggle("none", !a);
+    fill.classList.toggle("none", !a);
+    fill.style.setProperty("--share", String(a && shown ? a.share : 0));
+    if (key === "temp") fill.dataset.tone = a ? a.tone : "mild";
+  }
+}
+
 // src/nodes/render/render-target-face.js
 var render_target_face_exports = {};
 __export(render_target_face_exports, {
-  create: () => create3,
-  update: () => update3
+  create: () => create4,
+  update: () => update4
 });
 
 // src/nodes/render/line-item.js
@@ -1101,7 +1175,7 @@ function stepButton(path, label, onPress) {
   });
   return b;
 }
-function create3(handlers) {
+function create4(handlers) {
   const el = document.createElement("div");
   el.className = "face face-controls";
   el.innerHTML = `<div class="big-row"><div class="number target"><span class="value"></span><span class="unit"></span></div></div><div class="line"></div>`;
@@ -1111,7 +1185,7 @@ function create3(handlers) {
   el.querySelector(".line").append(lineItem("temp", ICONS.thermometer), lineItem("hum", ICONS.water));
   return el;
 }
-function update3(el, view) {
+function update4(el, view) {
   const r = view.readout;
   if (!r) return;
   el.querySelector(".target .value").textContent = r.targetText;
@@ -1125,17 +1199,17 @@ function update3(el, view) {
 // src/nodes/render/render-readings-face.js
 var render_readings_face_exports = {};
 __export(render_readings_face_exports, {
-  create: () => create4,
-  update: () => update4
+  create: () => create5,
+  update: () => update5
 });
-function create4() {
+function create5() {
   const el = document.createElement("div");
   el.className = "face face-readings";
   el.innerHTML = `<div class="big-row"><div class="number big"><span class="value"></span><span class="unit"></span></div></div><div class="line"></div>`;
   el.querySelector(".line").append(lineItem("hum", ICONS.water));
   return el;
 }
-function update4(el, view) {
+function update5(el, view) {
   const r = view.readout;
   if (!r) return;
   const humidity = r.humidity == null ? null : `${Math.round(r.humidity)}`;
@@ -1149,8 +1223,8 @@ function update4(el, view) {
 // src/nodes/render/render-fan-face.js
 var render_fan_face_exports = {};
 __export(render_fan_face_exports, {
-  create: () => create5,
-  update: () => update5
+  create: () => create6,
+  update: () => update6
 });
 function stepButton2(path, label, onPress) {
   const b = document.createElement("ha-control-button");
@@ -1166,7 +1240,7 @@ function stepButton2(path, label, onPress) {
   });
   return b;
 }
-function create5(handlers) {
+function create6(handlers) {
   const el = document.createElement("div");
   el.className = "face face-fan";
   el.innerHTML = `<div class="big-row"><div class="number speed"><span class="value"></span></div></div><div class="line"></div>`;
@@ -1176,7 +1250,7 @@ function create5(handlers) {
   el.querySelector(".line").append(lineItem("temp", ICONS.thermometer), lineItem("hum", ICONS.water));
   return el;
 }
-function update5(el, view) {
+function update6(el, view) {
   const f = view.fanDial;
   const r = view.readout;
   if (!f || !r) return;
@@ -1194,8 +1268,8 @@ function update5(el, view) {
 // src/nodes/render/render-fan-button.js
 var render_fan_button_exports = {};
 __export(render_fan_button_exports, {
-  create: () => create6,
-  update: () => update6
+  create: () => create7,
+  update: () => update7
 });
 
 // src/nodes/render/fan-gauge.js
@@ -1206,13 +1280,13 @@ function fanGauge() {
   el.innerHTML = `<span class="range">${WEDGE}</span><span class="level">${WEDGE}</span>`;
   return el;
 }
-function setFanGauge(el, share) {
-  el.hidden = share == null;
-  if (share != null) el.style.setProperty("--share", String(Math.min(1, Math.max(0, share))));
+function setFanGauge(el, share2) {
+  el.hidden = share2 == null;
+  if (share2 != null) el.style.setProperty("--share", String(Math.min(1, Math.max(0, share2))));
 }
 
 // src/nodes/render/render-fan-button.js
-function create6(handlers) {
+function create7(handlers) {
   const el = document.createElement("ha-control-button");
   el.className = "fan-button";
   el.dataset.control = "fan-button";
@@ -1228,7 +1302,7 @@ function create6(handlers) {
   });
   return el;
 }
-function update6(el, view) {
+function update7(el, view) {
   el.hidden = !view.levels;
   if (el.hidden) return;
   setFanGauge(el.querySelector(".gauge"), view.fanGauge);
@@ -1244,8 +1318,8 @@ function update6(el, view) {
 // src/nodes/render/render-options.js
 var render_options_exports = {};
 __export(render_options_exports, {
-  create: () => create7,
-  update: () => update7
+  create: () => create8,
+  update: () => update8
 });
 
 // src/nodes/render/centre-icon-ink.js
@@ -1302,7 +1376,7 @@ function optionButton(option) {
   }
   return b;
 }
-function create7(handlers) {
+function create8(handlers) {
   const el = document.createElement("div");
   el.className = "options";
   el.dataset.control = "options";
@@ -1315,7 +1389,7 @@ function create7(handlers) {
   });
   return el;
 }
-function update7(el, view) {
+function update8(el, view) {
   const keys = view.options.map((o) => `${o.key}=${o.label}=${o.icon || ""}`).join("|");
   if (el.dataset.keys !== keys) {
     el.replaceChildren(...view.options.map(optionButton));
@@ -1335,10 +1409,10 @@ function update7(el, view) {
 // src/nodes/render/render-mode-row.js
 var render_mode_row_exports = {};
 __export(render_mode_row_exports, {
-  create: () => create8,
-  update: () => update8
+  create: () => create9,
+  update: () => update9
 });
-function create8(handlers) {
+function create9(handlers) {
   const el = document.createElement("ha-control-select");
   el.className = "mode-row";
   el.dataset.control = "modes";
@@ -1349,7 +1423,7 @@ function create8(handlers) {
   });
   return el;
 }
-function update8(el, view) {
+function update9(el, view) {
   el.options = view.modes.map((m) => ({ value: m.value, label: m.label, path: m.path }));
   el.value = view.mode ?? void 0;
   el.disabled = view.dial.disabled;
@@ -1360,15 +1434,15 @@ function update8(el, view) {
 // src/nodes/render/render-glow.js
 var render_glow_exports = {};
 __export(render_glow_exports, {
-  create: () => create9,
-  update: () => update9
+  create: () => create10,
+  update: () => update10
 });
-function create9() {
+function create10() {
   const el = document.createElement("div");
   el.className = "glow";
   return el;
 }
-function update9(el, view) {
+function update10(el, view) {
   el.classList.toggle("on", Boolean(view.running) && view.glow !== false);
   el.style.setProperty("--cdc-glow", view.tone);
 }
@@ -1376,8 +1450,8 @@ function update9(el, view) {
 // src/nodes/render/render-fan-picker.js
 var render_fan_picker_exports = {};
 __export(render_fan_picker_exports, {
-  create: () => create10,
-  update: () => update10
+  create: () => create11,
+  update: () => update11
 });
 var speedsOf2 = (view) => view.levels.items.filter((l) => !l.auto);
 var isNumber = (s) => /^\d+$/.test(String(s));
@@ -1408,7 +1482,7 @@ function closeButton(handlers) {
   });
   return b;
 }
-function create10(handlers) {
+function create11(handlers) {
   const el = document.createElement("div");
   el.className = "fan-picker";
   el.dataset.control = "fan-picker";
@@ -1453,7 +1527,7 @@ function drawTicks(ticks, count) {
   }));
   ticks.dataset.count = String(count);
 }
-function update10(el, view) {
+function update11(el, view) {
   el._view = view;
   if (!view.levels || view.picker !== "slider") return;
   const speeds = speedsOf2(view);
@@ -1478,10 +1552,10 @@ function update10(el, view) {
 // src/nodes/render/render-fan-strip.js
 var render_fan_strip_exports = {};
 __export(render_fan_strip_exports, {
-  create: () => create11,
-  update: () => update11
+  create: () => create12,
+  update: () => update12
 });
-function create11(handlers) {
+function create12(handlers) {
   const el = document.createElement("div");
   el.className = "fan-strip";
   el.dataset.control = "fan-strip";
@@ -1503,7 +1577,7 @@ function create11(handlers) {
   el.append(select, close);
   return el;
 }
-function update11(el, view) {
+function update12(el, view) {
   if (!view.levels || view.picker !== "buttons") return;
   const cur = view.levels.currentItem;
   const select = el.querySelector("ha-control-select");
@@ -1697,10 +1771,10 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.18";
+var VERSION = "0.2.19";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
-var PARTS = { glow: render_glow_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };
+var PARTS = { glow: render_glow_exports, readingArcs: render_reading_arcs_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };
 var ClimateDialCard = class extends HTMLElement {
   static getConfigElement() {
     return document.createElement("climate-dial-card-editor");
@@ -1780,7 +1854,7 @@ var ClimateDialCard = class extends HTMLElement {
     this._card = root.querySelector("ha-card");
     this._dialBox = root.querySelector(".dial");
     this._fanRow = root.querySelector(".fan-row");
-    this._dialBox.append(p.dial, p.centre);
+    this._dialBox.append(p.readingArcs, p.dial, p.centre);
     p.centre.querySelector(".faces").append(p.targetFace, p.readingsFace, p.fanFace);
     root.querySelector(".body").append(p.fanPicker);
     this._fanRow.prepend(p.fanButton);

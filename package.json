@@ -1,6 +1,6 @@
 {
   "name": "climate-dial-card",
-  "version": "0.2.18",
+  "version": "0.2.19",
   "private": true,
   "description": "Home Assistant dashboard card: thermostat dial with fan speed, swing and presets in one compact card",
   "license": "MIT",

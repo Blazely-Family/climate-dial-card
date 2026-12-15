@@ -78,8 +78,23 @@ export const STYLES = `
   .face { transition: opacity .3s ease .12s, transform .5s var(--cdc-ease) .1s; }
   .dial:not([data-face="controls"]) .face-controls, .dial:not([data-face="readings"]) .face-readings, .dial:not([data-face="fan"]) .face-fan { opacity: 0; transition: opacity .14s ease, transform .3s ease; }
   .dial:not([data-face="controls"]) .face-controls, .dial:not([data-face="fan"]) .face-fan { transform: scale(.8); }
-  .dial:not([data-face="readings"]) .face-readings { transform: scale(1.15); }
+  .dial:not([data-face="readings"]) .face-readings { transform: translateY(18cqw) scale(.45); } /* the big reading grows up out of the small line, and sinks back into it */
   .dial:not([data-face="controls"]) .face-controls .step, .dial:not([data-face="fan"]) .face-fan .step { pointer-events: none; }
+  /* Reading arcs (readings face): the room temperature up the left half of the ring, the
+     humidity up the right half. They grow in after the dial turns away, and drain as it comes
+     back. Round ends like HA's ring; a fill is hidden while it is empty, so no stray dot shows. */
+  .reading-arcs { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .reading-arcs path { fill: none; stroke-width: 24; stroke-linecap: round; }
+  .reading-arcs .track { stroke: var(--control-circular-slider-background, var(--disabled-color)); opacity: 0; transition: opacity .15s ease; }
+  .reading-arcs .fill { opacity: 0; stroke-dasharray: var(--arc-length) var(--arc-length); stroke-dashoffset: calc(var(--arc-length) * (1 - var(--share, 0)));
+                        transition: stroke-dashoffset .25s ease, opacity .1s ease, stroke .4s ease; } /* leaving: gone before the drain shows its round ends */
+  .dial[data-face="readings"] .reading-arcs .track:not(.none) { opacity: var(--control-circular-slider-background-opacity, .3); transition: opacity .4s ease .15s; }
+  .dial[data-face="readings"] .reading-arcs .fill:not(.none) { opacity: 1; transition: stroke-dashoffset 1s var(--cdc-ease) .25s, opacity .2s ease .25s, stroke .4s ease; }
+  .reading-arcs .fill.hum { stroke: var(--cdc-humidity-color, var(--info-color, #039be5)); }
+  .dial[data-face="readings"] .reading-arcs .fill.hum:not(.none) { transition-delay: .4s, .4s, 0s; } /* humidity follows the temperature in */
+  .reading-arcs .fill.temp[data-tone="cold"] { stroke: var(--cdc-temp-cold-color, var(--state-climate-cool-color, #2b9af9)); }
+  .reading-arcs .fill.temp[data-tone="mild"] { stroke: var(--cdc-temp-mild-color, var(--success-color, #43a047)); }
+  .reading-arcs .fill.temp[data-tone="warm"] { stroke: var(--cdc-temp-warm-color, var(--state-climate-heat-color, #ff8100)); }
   .dial[data-face="readings"] .dial-slider { opacity: 0; transform: scale(.9) rotate(-24deg); pointer-events: none; }
 
   /* The target number gives a small nudge when it changes. */
