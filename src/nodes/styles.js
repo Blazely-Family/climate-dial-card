@@ -46,7 +46,8 @@ export const STYLES = `
      so its ends are 145 / 320 × sin 45° = 32% of the dial's width below the centre. */
   .centre { position: absolute; inset: 0 8%; text-align: center; pointer-events: none; color: var(--primary-text-color); }
   .centre .head { position: absolute; left: 0; right: 0; bottom: calc(50% + 12cqw); display: flex; flex-direction: column; align-items: center; }
-  .centre .name { max-width: 82%; font-size: clamp(12px, 7cqw, 16px); line-height: 1.25; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* The name is set exactly like a tile card's name (ha-tile-info primary, same theme variables), so it matches its neighbours at every size. */
+  .centre .name { max-width: 82%; font-size: var(--ha-tile-info-primary-font-size, var(--ha-font-size-m, 14px)); line-height: var(--ha-tile-info-primary-line-height, var(--ha-line-height-normal, 20px)); font-weight: var(--ha-tile-info-primary-font-weight, var(--ha-font-weight-medium, 500)); letter-spacing: var(--ha-tile-info-primary-letter-spacing, 0.1px); color: var(--ha-tile-info-primary-color, var(--primary-text-color)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .centre .state { position: absolute; left: 0; right: 0; top: calc(50% + 21cqw); transform: translateY(-50%); font-size: clamp(11px, 5.8cqw, 13px); line-height: 1.25; white-space: nowrap; color: var(--secondary-text-color); transition: color .4s ease, opacity .25s ease; }
   .dial.fan-picking .centre .state { opacity: 0; } /* the picker's readout takes the ring's open bottom */
   .faces { position: absolute; left: 0; right: 0; top: calc(50% - 10cqw); display: grid; justify-items: center; }
