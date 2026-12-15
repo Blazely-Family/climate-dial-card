@@ -192,14 +192,11 @@ test("fan gauge is the speed's share of the top speed; none for Auto, off or no 
   assert.equal(buildView(hassWith(panelHeater), { entity: "climate.den_panel" }, null).fanGauge, null);
 });
 
-test("reading arcs: temperature and humidity as shares of their scales, temperature toned", async () => {
+test("reading arcs: temperature and humidity as shares of their scales", async () => {
   const { pickReadingArcs } = await import("../src/nodes/pick-reading-arcs.js");
   const a = pickReadingArcs({ current: 22.5, humidity: 50 }, "°C");
   assert.equal(a.temp.share, 0.5);
-  assert.equal(a.temp.tone, "mild");
   assert.equal(a.hum.share, 0.5);
-  assert.equal(pickReadingArcs({ current: 15 }, "°C").temp.tone, "cold");
-  assert.equal(pickReadingArcs({ current: 28 }, "°C").temp.tone, "warm");
   assert.equal(pickReadingArcs({ current: 40 }, "°C").temp.share, 1, "clamped to the scale");
   assert.equal(pickReadingArcs({ current: 72.5 }, "°F").temp.share, 0.5);
   assert.equal(pickReadingArcs({ current: 20 }, "°C").hum, null, "no humidity, no arc");

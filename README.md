@@ -9,7 +9,7 @@ It is built from Home Assistant's own controls: the thermostat dial, the select 
 - **Dial:** HA's thermostat dial. Drag it to set the target. The arc takes the mode's colour, using the same theme variables as the stock thermostat card (`--state-climate-heat-color` and so on).
 - **Inside the dial:** the name at the top, then one of the faces below, with what the device is doing (Heating, Cooling, Fan only, Off) under the big row and the room readings under that:
   - **Controls** (modes with a target): **−** target **+**, one step per press (presses are batched into one call), with room temperature and humidity underneath.
-  - **Readings** (off, or fan only / dry with no fan speed to set): the room temperature big, humidity underneath. The dial turns away, since there is nothing to set, and two arcs grow up the halves of the ring in its place: the room temperature on the left (10 to 35 °C, blue when cold, green when comfortable, orange when warm) and the humidity on the right (0 to 100 %). The big reading grows up out of the small line, and sinks back into it when the device comes on.
+  - **Readings** (off, or fan only / dry with no fan speed to set): the room temperature big, humidity underneath. The dial turns away, since there is nothing to set, and two arcs grow up the sides of the ring in its place, each a quarter of the circle: the room temperature on the left (10 to 35 °C) and the humidity on the right (0 to 100 %), in two greys. The big reading grows up out of the small line, and sinks back into it when the device comes on.
   - Switching between the two is animated. With "reduce motion" set on the device, it switches instantly.
 - **Fan row** (under the dial): a fan button with a fan icon and the speed as a small wedge that fills up, like a volume ramp (or the word "Auto" or "Off" when there is no speed to show), then the option toggles: swing, reverse, fan presets such as sleep, and climate presets such as eco. A lit option takes the option colour. The wedge and the word share one fixed-width slot, so nothing shifts when one replaces the other. While the device is off the whole row is disabled, and an option the device still reports as on keeps its filled button in grey.
 - **Fan on the dial:** when there is no temperature to set but the fan is running (fan only, dry), the ring sets the fan speed instead: drag it, or use − and + in the middle, which shows the speed as a number from 1 up, even for devices that name their speeds ("Mid", "Medium low"), or "Auto". A device with Auto gets one more stop below 1: − from speed 1 (or the very start of the ring) picks Auto. The target and the speed share one fixed-width slot (a target with a decimal is set a little smaller to fit), so − and + sit in the same place on every face. The room temperature and humidity stay on the small line in the ring's gap.
@@ -87,8 +87,8 @@ Shortcuts apply to fans with more than 3 speeds. Left unset they are Low / Med /
 | `--cdc-row-height` | `--feature-height` (42px) | fan row and mode row |
 | `--cdc-radius` | `--feature-border-radius` (12px) | corners of the rows |
 | `--state-climate-*-color` | HA defaults | dial and mode colours |
-| `--cdc-temp-cold-color`, `--cdc-temp-mild-color`, `--cdc-temp-warm-color` | cool colour, `--success-color`, heat colour | the room temperature arc |
-| `--cdc-humidity-color` | `--info-color` | the humidity arc |
+| `--cdc-temp-color` | `--primary-text-color` | the room temperature arc |
+| `--cdc-humidity-color` | `--secondary-text-color` | the humidity arc |
 
 ## How the code is laid out
 

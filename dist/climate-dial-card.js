@@ -598,7 +598,7 @@ function pickFanDial(levels, pending) {
 }
 
 // src/nodes/pick-reading-arcs.js
-var SCALES = { "\xB0F": { low: 50, high: 95, cold: 64, warm: 77 }, "\xB0C": { low: 10, high: 35, cold: 18, warm: 25 } };
+var SCALES = { "\xB0F": { low: 50, high: 95 }, "\xB0C": { low: 10, high: 35 } };
 var share = (v, low, high) => Math.min(1, Math.max(0, (v - low) / (high - low)));
 function pickReadingArcs(readout, unit) {
   if (!readout) return { temp: null, hum: null };
@@ -606,7 +606,7 @@ function pickReadingArcs(readout, unit) {
   const t = readout.current;
   const h = readout.humidity;
   return {
-    temp: t == null ? null : { share: share(t, s.low, s.high), tone: t < s.cold ? "cold" : t > s.warm ? "warm" : "mild" },
+    temp: t == null ? null : { share: share(t, s.low, s.high) },
     hum: h == null ? null : { share: share(h, 0, 100) }
   };
 }
@@ -758,8 +758,8 @@ var STYLES = `
   .dial:not([data-face="controls"]) .face-controls, .dial:not([data-face="fan"]) .face-fan { transform: scale(.8); }
   .dial:not([data-face="readings"]) .face-readings { transform: translateY(18cqw) scale(.45); } /* the big reading grows up out of the small line, and sinks back into it */
   .dial:not([data-face="controls"]) .face-controls .step, .dial:not([data-face="fan"]) .face-fan .step { pointer-events: none; }
-  /* Reading arcs (readings face): the room temperature up the left half of the ring, the
-     humidity up the right half. They grow in after the dial turns away, and drain as it comes
+  /* Reading arcs (readings face): the room temperature up the left side of the ring, the
+     humidity up the right side, each a quarter of the circle. They grow in after the dial turns away, and drain as it comes
      back. Round ends like HA's ring; a fill is hidden while it is empty, so no stray dot shows. */
   .reading-arcs { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .reading-arcs path { fill: none; stroke-width: 24; stroke-linecap: round; }
@@ -768,11 +768,10 @@ var STYLES = `
                         transition: stroke-dashoffset .25s ease, opacity .1s ease, stroke .4s ease; } /* leaving: gone before the drain shows its round ends */
   .dial[data-face="readings"] .reading-arcs .track:not(.none) { opacity: var(--control-circular-slider-background-opacity, .3); transition: opacity .4s ease .15s; }
   .dial[data-face="readings"] .reading-arcs .fill:not(.none) { opacity: 1; transition: stroke-dashoffset 1s var(--cdc-ease) .25s, opacity .2s ease .25s, stroke .4s ease; }
-  .reading-arcs .fill.hum { stroke: var(--cdc-humidity-color, var(--info-color, #039be5)); }
+  /* Two greys, like the rest of the off card: the temperature in the main text colour, the humidity in the softer one. */
+  .reading-arcs .fill.temp { stroke: var(--cdc-temp-color, var(--primary-text-color)); stroke-opacity: .75; }
+  .reading-arcs .fill.hum { stroke: var(--cdc-humidity-color, var(--secondary-text-color)); stroke-opacity: .6; }
   .dial[data-face="readings"] .reading-arcs .fill.hum:not(.none) { transition-delay: .4s, .4s, 0s; } /* humidity follows the temperature in */
-  .reading-arcs .fill.temp[data-tone="cold"] { stroke: var(--cdc-temp-cold-color, var(--state-climate-cool-color, #2b9af9)); }
-  .reading-arcs .fill.temp[data-tone="mild"] { stroke: var(--cdc-temp-mild-color, var(--success-color, #43a047)); }
-  .reading-arcs .fill.temp[data-tone="warm"] { stroke: var(--cdc-temp-warm-color, var(--state-climate-heat-color, #ff8100)); }
   .dial[data-face="readings"] .dial-slider { opacity: 0; transform: scale(.9) rotate(-24deg); pointer-events: none; }
 
   /* The target number gives a small nudge when it changes. */
@@ -1102,8 +1101,7 @@ __export(render_reading_arcs_exports, {
   update: () => update3
 });
 var R = 145;
-var GAP_DEG = 5;
-var HALF_DEG = 135 - GAP_DEG / 2;
+var HALF_DEG = 90;
 var LENGTH = Math.PI * R * HALF_DEG / 180;
 var at = (deg) => {
   const r = deg * Math.PI / 180;
@@ -1135,7 +1133,6 @@ function update3(el, view) {
     el.querySelector(`.track.${key}`).classList.toggle("none", !a);
     fill.classList.toggle("none", !a);
     fill.style.setProperty("--share", String(a && shown ? a.share : 0));
-    if (key === "temp") fill.dataset.tone = a ? a.tone : "mild";
   }
 }
 
@@ -1771,7 +1768,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.19";
+var VERSION = "0.2.20";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, readingArcs: render_reading_arcs_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };
