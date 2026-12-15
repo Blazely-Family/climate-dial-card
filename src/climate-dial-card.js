@@ -95,9 +95,11 @@ class ClimateDialCard extends HTMLElement {
     const p = this._parts;
     const dialBox = root.querySelector(".dial");
     dialBox.prepend(p.dial, p.centre);
-    p.centre.querySelector(".chip-slot").append(p.chip);
+    const target = p.centre.querySelector(".target");
+    target.replaceWith(p.stepper);
+    p.stepper.querySelector(".target-slot").append(target);
     this._bottom = root.querySelector(".bottom");
-    this._bottom.append(p.stepper, p.strip);
+    this._bottom.append(p.chip, p.strip);
     root.querySelector(".body").append(p.modeRow);
     card.prepend(p.glow);
     detectGesture(card, (gesture) => runCardAction(this, this._config, gesture));
@@ -122,7 +124,7 @@ class ClimateDialCard extends HTMLElement {
     strip.update(this._parts.strip, v);
     modeRow.update(this._parts.modeRow, v);
     const open = this._stripOpen && Boolean(v.levels);
-    this._parts.stepper.hidden = open;
+    this._parts.chip.classList.toggle("strip-hidden", open);
     this._parts.strip.hidden = !open;
     this._bottom.classList.toggle("strip-open", open);
   }

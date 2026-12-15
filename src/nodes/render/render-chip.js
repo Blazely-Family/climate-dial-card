@@ -1,5 +1,5 @@
 /**
- * render-chip: the small fan-level chip under the room temperature. Shows signal bars lit up
+ * render-chip: the small fan-level chip in the dial's open bottom. Shows signal bars lit up
  * to the current level; "A" and pale bars on Auto; grey when the fan is off. Tapping it opens
  * the speed strip. Hidden when the device has no fan levels.
  * In:  create(handlers) with handlers.toggleStrip(); update(el, view) with view.levels, view.fanOn

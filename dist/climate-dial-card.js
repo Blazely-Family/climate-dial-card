@@ -494,19 +494,21 @@ var STYLES = `
   .dial { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; container-type: inline-size; }
   .dial-slider { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-  .centre { position: absolute; left: 14%; right: 14%; top: 13%; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; color: var(--primary-text-color); }
-  .centre .name { max-width: 100%; font-size: 6.5cqw; line-height: 1.3; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .centre { position: absolute; left: 8%; right: 8%; top: 18%; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; color: var(--primary-text-color); }
+  .centre .name { max-width: 84%; font-size: 6.5cqw; line-height: 1.3; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .centre .word { font-size: 5.5cqw; line-height: 1.3; color: var(--secondary-text-color); }
-  .centre .target { font-size: 19cqw; line-height: 1.1; font-weight: 400; }
-  .centre .target .unit { font-size: 7cqw; vertical-align: top; margin-left: .5cqw; }
+  .target-row { display: flex; align-items: center; justify-content: center; gap: 2cqw; margin: 1cqw 0; }
+  .target-row .step { pointer-events: auto; width: clamp(28px, 17cqw, 36px); height: clamp(28px, 17cqw, 36px); flex: none; --control-button-border-radius: 10px; --control-button-padding: 0; --mdc-icon-size: clamp(16px, 9cqw, 20px); }
+  .target-slot { min-width: 30cqw; }
+  .centre .target { font-size: 17cqw; line-height: 1.1; font-weight: 400; white-space: nowrap; }
+  .centre .target .unit { font-size: 6cqw; vertical-align: top; margin-left: .5cqw; }
   .centre .line { display: flex; gap: 3cqw; font-size: 5.5cqw; line-height: 1.4; color: var(--secondary-text-color); --mdc-icon-size: 6cqw; }
   .centre .line > span { display: inline-flex; align-items: center; gap: .5cqw; }
   .centre .line [hidden] { display: none; }
-  .chip-slot { margin-top: 3cqw; pointer-events: auto; }
 
-  .chip { height: clamp(20px, 12cqw, 28px); width: auto; min-width: 29cqw; --control-button-padding: 0 8px; --control-button-border-radius: 8px;
+  .chip { height: clamp(24px, 14cqw, 32px); width: auto; min-width: 34cqw; --control-button-padding: 0 10px; --control-button-border-radius: 10px;
           --control-button-background-color: var(--cdc-option-color); --control-button-background-opacity: .18; --control-button-icon-color: var(--cdc-option-color); --mdc-icon-size: 18px; }
-  .chip[hidden] { display: none; }
+  .chip[hidden], .chip.strip-hidden { display: none; }
   .chip .auto { font-size: 11px; font-weight: 500; margin-inline-end: 4px; }
   .chip .auto[hidden] { display: none; }
   .chip.is-auto .bars { opacity: .5; }
@@ -515,11 +517,9 @@ var STYLES = `
   .chip.show-names .name { display: inline; }
   .chip.show-names .bars { display: none; }
 
-  .bottom { position: absolute; left: 24%; right: 24%; bottom: 0; height: min(var(--cdc-row-height), 20cqw); }
-  .bottom ha-control-select { --control-select-thickness: 100%; }
-  .bottom.strip-open { left: 0; right: 0; }
-  .bottom .stepper, .bottom .strip { height: 100%; }
-  .bottom .strip { background: var(--ha-card-background, var(--card-background-color, #1c1c1c)); border-radius: var(--cdc-radius); }
+  /* The dial's open bottom: the fan chip, or the speed strip while it is open. */
+  .bottom { position: absolute; left: 0; right: 0; bottom: 2%; height: min(var(--cdc-row-height), 20cqw); display: flex; align-items: center; justify-content: center; }
+  .bottom .strip { position: absolute; inset: 0; height: 100%; background: var(--ha-card-background, var(--card-background-color, #1c1c1c)); border-radius: var(--cdc-radius); }
   .bottom [hidden] { display: none; }
 
   .mode-row { flex: none; display: flex; gap: 8px; height: var(--cdc-row-height); }
@@ -758,7 +758,7 @@ var icon = (path) => {
 function create2() {
   const el = document.createElement("div");
   el.className = "centre";
-  el.innerHTML = `<div class="name"></div><div class="word"></div><div class="target"><span class="value"></span><span class="unit"></span></div><div class="line"><span class="temp"></span><span class="hum"></span></div><div class="chip-slot"></div>`;
+  el.innerHTML = `<div class="name"></div><div class="word"></div><div class="target"><span class="value"></span><span class="unit"></span></div><div class="line"><span class="temp"></span><span class="hum"></span></div>`;
   el.querySelector(".temp").append(icon(ICONS.thermometer), document.createElement("span"));
   el.querySelector(".hum").append(icon(ICONS.water), document.createElement("span"));
   return el;
@@ -841,6 +841,7 @@ function update3(el, view) {
 // src/nodes/render/render-stepper.js
 function button(path, label, onPress) {
   const b = document.createElement("ha-control-button");
+  b.className = "step";
   b.label = label;
   b.dataset.control = "step";
   const i = document.createElement("ha-svg-icon");
@@ -854,9 +855,10 @@ function button(path, label, onPress) {
 }
 function create4(handlers) {
   const el = document.createElement("div");
-  el.className = "joined stepper";
-  el.dataset.control = "stepper";
-  el.append(button(ICONS.minus, "Lower target", () => handlers.nudge(-1)), button(ICONS.plus, "Raise target", () => handlers.nudge(1)));
+  el.className = "target-row";
+  const slot = document.createElement("div");
+  slot.className = "target-slot";
+  el.append(button(ICONS.minus, "Lower target", () => handlers.nudge(-1)), slot, button(ICONS.plus, "Raise target", () => handlers.nudge(1)));
   return el;
 }
 function update4(el, view) {
@@ -1157,9 +1159,11 @@ var ClimateDialCard = class extends HTMLElement {
     const p = this._parts;
     const dialBox = root.querySelector(".dial");
     dialBox.prepend(p.dial, p.centre);
-    p.centre.querySelector(".chip-slot").append(p.chip);
+    const target = p.centre.querySelector(".target");
+    target.replaceWith(p.stepper);
+    p.stepper.querySelector(".target-slot").append(target);
     this._bottom = root.querySelector(".bottom");
-    this._bottom.append(p.stepper, p.strip);
+    this._bottom.append(p.chip, p.strip);
     root.querySelector(".body").append(p.modeRow);
     card.prepend(p.glow);
     detectGesture(card, (gesture) => runCardAction(this, this._config, gesture));
@@ -1183,7 +1187,7 @@ var ClimateDialCard = class extends HTMLElement {
     update5(this._parts.strip, v);
     update6(this._parts.modeRow, v);
     const open = this._stripOpen && Boolean(v.levels);
-    this._parts.stepper.hidden = open;
+    this._parts.chip.classList.toggle("strip-hidden", open);
     this._parts.strip.hidden = !open;
     this._bottom.classList.toggle("strip-open", open);
   }

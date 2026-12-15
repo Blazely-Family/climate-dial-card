@@ -1,12 +1,15 @@
 /**
- * render-stepper: the joined -/+ buttons in the dial's open bottom; one target step per press.
+ * render-stepper: the − and + buttons that sit either side of the target number, inside the dial.
+ * One target step per press.
  * In:  create(handlers) with handlers.nudge(steps); update(el, view) with view.dial.disabled
- * Out: a div.joined holding two ha-control-buttons (styled like HA's select controls)
+ * Out: a div.target-row: [− button] [.target-slot] [+ button]. The card moves the centre's
+ *      target number into .target-slot.
  */
 import { ICONS } from "../icons.js";
 
 function button(path, label, onPress) {
   const b = document.createElement("ha-control-button");
+  b.className = "step";
   b.label = label;
   b.dataset.control = "step";
   const i = document.createElement("ha-svg-icon");
@@ -18,9 +21,10 @@ function button(path, label, onPress) {
 
 export function create(handlers) {
   const el = document.createElement("div");
-  el.className = "joined stepper";
-  el.dataset.control = "stepper";
-  el.append(button(ICONS.minus, "Lower target", () => handlers.nudge(-1)), button(ICONS.plus, "Raise target", () => handlers.nudge(1)));
+  el.className = "target-row";
+  const slot = document.createElement("div");
+  slot.className = "target-slot";
+  el.append(button(ICONS.minus, "Lower target", () => handlers.nudge(-1)), slot, button(ICONS.plus, "Raise target", () => handlers.nudge(1)));
   return el;
 }
 

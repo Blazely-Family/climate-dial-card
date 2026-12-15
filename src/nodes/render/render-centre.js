@@ -1,8 +1,8 @@
 /**
  * render-centre: the words inside the dial: name, mode word, target, room temperature + humidity.
  * In:  create() ; update(el, view) with view.readout and view.tone
- * Out: a div; it has a .chip-slot child where the card places the fan chip
- * The whole block ignores presses (they fall through to the card), except the fan chip.
+ * Out: a div. The card moves its .target into the −/+ row (render-stepper).
+ * The block ignores presses (they fall through to the card), except the −/+ buttons.
  */
 import { ICONS } from "../icons.js";
 
@@ -11,7 +11,7 @@ const icon = (path) => { const i = document.createElement("ha-svg-icon"); i.path
 export function create() {
   const el = document.createElement("div");
   el.className = "centre";
-  el.innerHTML = `<div class="name"></div><div class="word"></div><div class="target"><span class="value"></span><span class="unit"></span></div><div class="line"><span class="temp"></span><span class="hum"></span></div><div class="chip-slot"></div>`;
+  el.innerHTML = `<div class="name"></div><div class="word"></div><div class="target"><span class="value"></span><span class="unit"></span></div><div class="line"><span class="temp"></span><span class="hum"></span></div>`;
   el.querySelector(".temp").append(icon(ICONS.thermometer), document.createElement("span"));
   el.querySelector(".hum").append(icon(ICONS.water), document.createElement("span"));
   return el;

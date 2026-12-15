@@ -12,8 +12,8 @@ It is built from Home Assistant's own controls: the thermostat dial, the select 
   - what the device is doing (Heating, Cooling, Fan only, Off)
   - the target
   - room temperature and humidity
-- **Fan chip:** signal bars lit up to the current fan level. Auto shows an "A" with pale bars, and the chip is grey while the fan is off. Tap the chip to pick a level. The pick strip closes on a choice or after 4 seconds.
-- **− / +** in the open bottom of the dial: one step per press. Presses are batched into one call.
+- **Fan chip** (in the dial's open bottom): signal bars lit up to the current fan level. Auto shows an "A" with pale bars, and the chip is grey while the fan is off. Tap the chip to pick a level. The pick strip closes on a choice or after 4 seconds.
+- **− / +** either side of the target, inside the dial: one step per press. Presses are batched into one call.
 - **Bottom row:** mode buttons (Off, Fan, Cool, Heat …), plus option toggles beside them: swing, reverse, fan presets such as sleep, and climate presets such as eco.
 - **Glow:** a soft inner glow in the mode colour while the device runs.
 - **Gestures:** tap does nothing by default, so a stray tap never starts a heater. Double tap opens more-info and hold does nothing. Set `tap_action`, `hold_action` and `double_tap_action` to change them.
