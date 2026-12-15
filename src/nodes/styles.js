@@ -38,14 +38,17 @@ export const STYLES = `
   .dial { --cdc-dial: min(100cqw, 100cqh / .87); position: relative; flex: none; width: var(--cdc-dial); margin-bottom: calc(var(--cdc-dial) * -.13); aspect-ratio: 1; container-type: inline-size; transition: opacity .25s ease, transform .4s var(--cdc-ease); }
   .dial-slider { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .35s ease, transform .5s var(--cdc-ease); }
 
-  /* Words inside the dial. Name and mode word stay put; the two faces share the slot below. */
-  .centre { position: absolute; inset: 17% 11% auto 11%; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; color: var(--primary-text-color); }
+  /* Words inside the dial. The faces' big row (− target +, or the big reading) is 20cqw tall and
+     is pinned to the exact centre of the ring; the name and mode word sit just above it and
+     the small line just below, so nothing shifts when a font size hits its limit. */
+  .centre { position: absolute; inset: 0 11%; text-align: center; pointer-events: none; color: var(--primary-text-color); }
+  .centre .head { position: absolute; left: 0; right: 0; bottom: calc(50% + 12cqw); display: flex; flex-direction: column; align-items: center; }
   .centre .name { max-width: 82%; font-size: clamp(12px, 7cqw, 16px); line-height: 1.25; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .centre .word { font-size: clamp(11px, 5.8cqw, 13px); line-height: 1.25; color: var(--secondary-text-color); transition: color .4s ease; }
-  .faces { display: grid; justify-items: center; width: 100%; margin-top: 2cqw; }
+  .faces { position: absolute; left: 0; right: 0; top: calc(50% - 10cqw); display: grid; justify-items: center; }
   .face { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 2cqw; }
   .big-row { height: 20cqw; display: flex; align-items: center; justify-content: center; gap: 2cqw; }
-  .number { line-height: 1; font-weight: 400; white-space: nowrap; }
+  .number { position: relative; top: .03em; line-height: 1; font-weight: 400; white-space: nowrap; } /* digits sit a touch high in their line box; the nudge puts their middle on the buttons' middle */
   .number::before, .number .unit { font-size: .36em; vertical-align: top; line-height: 1.5; }
   .number::before { content: "°"; visibility: hidden; } /* balances the unit so the digits sit dead centre */
   .number.target { font-size: 17cqw; min-width: 27cqw; }
