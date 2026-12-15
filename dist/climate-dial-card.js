@@ -569,8 +569,8 @@ function pickFanDial(levels, pending) {
   const speeds = levels ? levels.items.filter((l) => !l.auto) : [];
   if (speeds.length < 2) return null;
   const speed = pending ?? currentSpeed(levels);
-  const level = speed > 0 ? speeds[speed - 1] : levels.currentItem;
-  const text = level ? level.name : "\u2013";
+  const word = levels.currentItem ? levels.currentItem.name : "\u2013";
+  const text = speed > 0 ? String(speed) : word;
   return {
     min: 1,
     max: speeds.length,
@@ -700,13 +700,15 @@ var STYLES = `
   .number { position: relative; top: .03em; line-height: 1; font-weight: 400; white-space: nowrap; } /* digits sit a touch high in their line box; the nudge puts their middle on the buttons' middle */
   .number::before, .number .unit { font-size: .36em; vertical-align: top; line-height: 1.5; }
   .number::before { content: "\xB0"; visibility: hidden; } /* balances the unit so the digits sit dead centre */
-  .number.target { font-size: 17cqw; min-width: 27cqw; }
+  /* The target and the fan speed share one fixed-width slot, wide enough for "22.5\xB0", so \u2212 and +
+     sit in the same place on every face and never move as the number changes. */
+  .number.target, .number.speed { width: 38cqw; text-align: center; }
+  .number.target { font-size: 17cqw; }
   .number.big { font-size: 20cqw; }
-  .number.speed { font-size: 17cqw; min-width: 27cqw; }
+  .number.speed { font-size: 17cqw; }
   .number.speed::before { content: none; }
-  /* A named speed ("Medium high") gets the whole gap between \u2212 and +, and breaks onto a second
-     line at its space rather than pushing the buttons apart. */
-  .number.speed.word { font-size: clamp(13px, 7.5cqw, 19px); font-weight: 500; width: 40cqw; min-width: 0; white-space: normal; text-align: center; line-height: 1.1; top: 0; }
+  /* A word ("Auto") sits in the same slot as the number, so \u2212 and + never move. */
+  .number.speed.word { font-size: clamp(14px, 8cqw, 20px); font-weight: 500; }
   /* \u2212 and +: square, the same height as the card's rows where the dial has room (18.5% of its width keeps
      \u2212 22.0 + inside the ring), smaller on a narrow card. Same corner radius as the rows. */
   .step { pointer-events: auto; flex: none; width: min(var(--cdc-row-height), 18.5cqw); height: min(var(--cdc-row-height), 18.5cqw); --control-button-border-radius: var(--cdc-radius); --control-button-padding: 0; --mdc-icon-size: clamp(16px, 9cqw, 22px); }
@@ -792,7 +794,7 @@ var STYLES = `
   .slider-row { display: flex; gap: var(--cdc-gap); height: var(--cdc-row-height); }
   .fan-picker .close { flex: none; width: var(--cdc-row-height); height: 100%; --control-button-background-opacity: 0; --control-button-border-radius: var(--cdc-radius); --control-button-padding: 0; --control-button-icon-color: var(--secondary-text-color); --mdc-icon-size: 20px; }
   .fan-picker .speed { flex: 1; min-width: 0; --control-slider-thickness: var(--cdc-row-height); --control-slider-border-radius: var(--cdc-radius); --control-slider-color: var(--cdc-option-color); }
-  .fan-picker .shortcuts { --control-select-color: var(--cdc-option-color); }
+  .fan-picker .shortcuts { flex: none; height: var(--cdc-row-height); --control-select-color: var(--cdc-option-color); }
   /* One mark per speed, drawn inside the slider's track where its handle stops:
      handle centre = margin + half handle + travel * position (HA: margin = thickness / 8, handle 4px). */
   .ticks { --m: calc(var(--cdc-row-height) / 8); }
@@ -1362,7 +1364,7 @@ function readoutOf(view, previewIndex) {
   const speeds = speedsOf2(view);
   const cur = previewIndex != null ? speeds[previewIndex - 1] : view.levels.currentItem;
   if (!cur || previewIndex == null && !view.fanOn) return { value: "Off", of: "" };
-  if (cur.auto || !isNumber(cur.name)) return { value: cur.name, of: "" };
+  if (cur.auto) return { value: cur.name, of: "" };
   return { value: String(speeds.indexOf(cur) + 1), of: `of ${speeds.length}` };
 }
 function drawReadout(el, view, previewIndex) {
@@ -1389,7 +1391,7 @@ function create10(handlers) {
   const el = document.createElement("div");
   el.className = "fan-picker";
   el.dataset.control = "fan-picker";
-  el.innerHTML = `<div class="readout"><span class="caption">Fan</span><span class="value"></span><span class="of"></span></div><div class="slider-row"></div>`;
+  el.innerHTML = `<div class="readout"><span class="caption">Fan</span><span class="value"></span><span class="of"></span></div>`;
   const slider = document.createElement("ha-control-slider");
   slider.className = "speed";
   slider.min = 1;
@@ -1415,8 +1417,10 @@ function create10(handlers) {
     e.stopPropagation();
     handlers.pickLevel(e.detail.value, { close: true });
   });
-  el.querySelector(".slider-row").append(slider, closeButton(handlers));
-  el.append(select);
+  const sliderRow = document.createElement("div");
+  sliderRow.className = "slider-row";
+  sliderRow.append(slider, closeButton(handlers));
+  el.append(select, sliderRow);
   return el;
 }
 function drawTicks(ticks, count) {
@@ -1668,7 +1672,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.14";
+var VERSION = "0.2.15";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };

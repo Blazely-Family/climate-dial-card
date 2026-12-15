@@ -1,7 +1,7 @@
 /**
  * render-fan-face: the dial's "fan" face, for when there is no temperature to set but the fan
- * runs (fan only, dry): − speed + on one row (the speed's number, or "Auto", or the level's
- * own name), with the room temperature and humidity on the small line in the ring's gap.
+ * runs (fan only, dry): − speed + on one row (the speed's number, or "Auto"), with the room
+ * temperature and humidity on the small line in the ring's gap.
  * One speed per press.
  * In:  create(handlers) with handlers.nudgeFan(steps)
  *      update(el, view) with view.fanDial, view.readout, view.face, view.dial.disabled

@@ -54,13 +54,15 @@ export const STYLES = `
   .number { position: relative; top: .03em; line-height: 1; font-weight: 400; white-space: nowrap; } /* digits sit a touch high in their line box; the nudge puts their middle on the buttons' middle */
   .number::before, .number .unit { font-size: .36em; vertical-align: top; line-height: 1.5; }
   .number::before { content: "°"; visibility: hidden; } /* balances the unit so the digits sit dead centre */
-  .number.target { font-size: 17cqw; min-width: 27cqw; }
+  /* The target and the fan speed share one fixed-width slot, wide enough for "22.5°", so − and +
+     sit in the same place on every face and never move as the number changes. */
+  .number.target, .number.speed { width: 38cqw; text-align: center; }
+  .number.target { font-size: 17cqw; }
   .number.big { font-size: 20cqw; }
-  .number.speed { font-size: 17cqw; min-width: 27cqw; }
+  .number.speed { font-size: 17cqw; }
   .number.speed::before { content: none; }
-  /* A named speed ("Medium high") gets the whole gap between − and +, and breaks onto a second
-     line at its space rather than pushing the buttons apart. */
-  .number.speed.word { font-size: clamp(13px, 7.5cqw, 19px); font-weight: 500; width: 40cqw; min-width: 0; white-space: normal; text-align: center; line-height: 1.1; top: 0; }
+  /* A word ("Auto") sits in the same slot as the number, so − and + never move. */
+  .number.speed.word { font-size: clamp(14px, 8cqw, 20px); font-weight: 500; }
   /* − and +: square, the same height as the card's rows where the dial has room (18.5% of its width keeps
      − 22.0 + inside the ring), smaller on a narrow card. Same corner radius as the rows. */
   .step { pointer-events: auto; flex: none; width: min(var(--cdc-row-height), 18.5cqw); height: min(var(--cdc-row-height), 18.5cqw); --control-button-border-radius: var(--cdc-radius); --control-button-padding: 0; --mdc-icon-size: clamp(16px, 9cqw, 22px); }
@@ -146,7 +148,7 @@ export const STYLES = `
   .slider-row { display: flex; gap: var(--cdc-gap); height: var(--cdc-row-height); }
   .fan-picker .close { flex: none; width: var(--cdc-row-height); height: 100%; --control-button-background-opacity: 0; --control-button-border-radius: var(--cdc-radius); --control-button-padding: 0; --control-button-icon-color: var(--secondary-text-color); --mdc-icon-size: 20px; }
   .fan-picker .speed { flex: 1; min-width: 0; --control-slider-thickness: var(--cdc-row-height); --control-slider-border-radius: var(--cdc-radius); --control-slider-color: var(--cdc-option-color); }
-  .fan-picker .shortcuts { --control-select-color: var(--cdc-option-color); }
+  .fan-picker .shortcuts { flex: none; height: var(--cdc-row-height); --control-select-color: var(--cdc-option-color); }
   /* One mark per speed, drawn inside the slider's track where its handle stops:
      handle centre = margin + half handle + travel * position (HA: margin = thickness / 8, handle 4px). */
   .ticks { --m: calc(var(--cdc-row-height) / 8); }

@@ -110,8 +110,8 @@ test("fan face: the ring runs over the speeds and the middle shows the speed", (
   named["climate.attic_ac"].state = "fan_only";
   const n = buildView(hassWith(named), { entity: "climate.attic_ac" }, null);
   assert.equal(n.face, "fan");
-  assert.equal(n.fanDial.text, "High");
-  assert.equal(n.fanDial.numeric, false);
+  assert.equal(n.fanDial.text, "6", "a named speed shows as its number (high is 6 of 8)");
+  assert.equal(n.fanDial.numeric, true);
 });
 
 test("fan with 10 speeds gets a slider and default Low/Med/High at 3, 7, 10", () => {
