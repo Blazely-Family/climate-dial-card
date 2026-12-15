@@ -23,7 +23,7 @@ import * as fanPicker from "./nodes/render/render-fan-picker.js";
 import * as fanStrip from "./nodes/render/render-fan-strip.js";
 import { ClimateDialCardEditor } from "./nodes/editor/editor.js";
 
-const VERSION = "0.2.10";
+const VERSION = "0.2.11";
 /** The fan picker closes itself this long after the last touch. */
 const PICKER_CLOSE_MS = 8000;
 const BUMP_MS = 250;
@@ -93,7 +93,7 @@ class ClimateDialCard extends HTMLElement {
     this._pickerTimer = setTimeout(() => this._setPicker(false), PICKER_CLOSE_MS);
   }
 
-  /** Builds the card once: ha-card > glow + body > upper (dial area, fan row with its strip picker; the slider picker lies over both) / mode row. */
+  /** Builds the card once: ha-card > glow + body > upper (dial area, fan row with its strip picker) / mode row; the slider picker lies over the two rows. */
   _build() {
     const root = this.shadowRoot || this.attachShadow({ mode: "open" });
     root.innerHTML = `<style>${STYLES}</style><ha-card><div class="body"><div class="upper"><div class="dial-area"><div class="dial"></div></div><div class="fan-row"><div class="divider"></div></div></div></div></ha-card>`;
@@ -105,7 +105,7 @@ class ClimateDialCard extends HTMLElement {
     this._fanRow = root.querySelector(".fan-row");
     this._dialBox.append(p.dial, p.centre);
     p.centre.querySelector(".faces").append(p.targetFace, p.readingsFace);
-    root.querySelector(".upper").append(p.fanPicker);
+    root.querySelector(".body").append(p.fanPicker);
     this._fanRow.prepend(p.fanButton);
     this._fanRow.append(p.options, p.fanStrip);
     root.querySelector(".body").append(p.modeRow);
@@ -126,14 +126,15 @@ class ClimateDialCard extends HTMLElement {
     for (const [name, part] of Object.entries(PARTS)) part.update(this._parts[name], v);
     this._bumpTarget(v.readout?.targetText);
 
-    /* Open picker: it takes the fan row's place. Many speeds: the slider picker also covers the
-       dial. A few speeds: the strip swaps into the fan row and the dial stays. */
+    /* Open picker: the dial always stays. A few speeds: the strip swaps into the fan row. Many
+       speeds: the slider picker takes the fan row's and the mode row's place. */
     if (!v.fanReady) this._pickerOpen = false; /* the device went off: the picker shuts */
     const pickerOpen = this._pickerOpen;
     const sliderOpen = pickerOpen && v.picker === "slider";
     this._dialBox.dataset.face = v.face;
-    this._dialBox.classList.toggle("picker-open", sliderOpen);
+    this._dialBox.classList.toggle("fan-picking", sliderOpen);
     this._fanRow.classList.toggle("picker-open", sliderOpen);
+    this._parts.modeRow.classList.toggle("picker-open", sliderOpen);
     this._parts.fanPicker.classList.toggle("open", sliderOpen);
     this._fanRow.classList.toggle("picking", pickerOpen && v.picker === "buttons");
     this._fanRow.hidden = !v.levels && v.options.length === 0;

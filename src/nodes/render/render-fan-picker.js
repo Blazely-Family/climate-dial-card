@@ -1,10 +1,12 @@
 /**
  * render-fan-picker: the fan picker for fans with many speeds. While open it takes the place of
- * the dial and the fan row (only possible while the fan is running).
- *   Top:    the readout, laid out like the dial's face: "Fan speed", the speed big, "of 10".
- *           On a short card it folds into one line. Close button in the corner.
- *   Middle: HA's slider at the row height, one detent per speed with a mark at each.
- *   Bottom: buttons: Auto plus the shortcuts.
+ * the two bottom rows (the fan row and the mode row); the dial stays where it is. Only opens
+ * while the fan is running.
+ *   Top:    one line of readout, "Fan 5 of 10" (or "Fan Auto", "Fan Medium high"), in the open
+ *           bottom of the dial's ring.
+ *   Middle: HA's slider at the row height, one detent per speed with a mark at each, and the
+ *           close button: where the fan row was.
+ *   Bottom: buttons: Auto plus the shortcuts: where the mode row was.
  * Fans with only a few speeds use the strip in the fan row instead (render-fan-strip).
  * In:  create(handlers) with handlers.pickLevel(key, { close }), handlers.closePicker(),
  *      handlers.touchPicker()
@@ -16,7 +18,7 @@ import { ICONS } from "../icons.js";
 const speedsOf = (view) => view.levels.items.filter((l) => !l.auto);
 const isNumber = (s) => /^\d+$/.test(String(s));
 
-/** What the readout says: { value: "5", of: "of 10" }, or a word ("Auto", "Medium high") with no "of". */
+/** What the readout says after "Fan": { value: "5", of: "of 10" }, or a word ("Auto", "Medium high") with no "of". */
 function readoutOf(view, previewIndex) {
   const speeds = speedsOf(view);
   const cur = previewIndex != null ? speeds[previewIndex - 1] : view.levels.currentItem;
@@ -48,8 +50,7 @@ export function create(handlers) {
   const el = document.createElement("div");
   el.className = "fan-picker";
   el.dataset.control = "fan-picker";
-  el.innerHTML = `<div class="readout"><span class="caption">Fan speed</span><span class="value"></span><span class="of"></span></div>`;
-  el.append(closeButton(handlers));
+  el.innerHTML = `<div class="readout"><span class="caption">Fan</span><span class="value"></span><span class="of"></span></div><div class="slider-row"></div>`;
 
   const slider = document.createElement("ha-control-slider");
   slider.className = "speed";
@@ -74,7 +75,8 @@ export function create(handlers) {
   const select = document.createElement("ha-control-select");
   select.className = "shortcuts";
   select.addEventListener("value-changed", (e) => { e.stopPropagation(); handlers.pickLevel(e.detail.value, { close: true }); });
-  el.append(slider, select);
+  el.querySelector(".slider-row").append(slider, closeButton(handlers));
+  el.append(select);
   return el;
 }
 

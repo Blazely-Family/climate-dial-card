@@ -592,22 +592,26 @@ var STYLES = `
   .dial-slider { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .35s ease, transform .5s var(--cdc-ease); }
 
   /* Words inside the dial. The faces' big row (\u2212 target +, or the big reading) is 20cqw tall and
-     is pinned to the exact centre of the ring; the name and mode word sit just above it and
-     the small line just below, so nothing shifts when a font size hits its limit. */
-  .centre { position: absolute; inset: 0 11%; text-align: center; pointer-events: none; color: var(--primary-text-color); }
+     is pinned to the exact centre of the ring; the name and mode word sit just above it. The
+     small line (room temperature, humidity) sits down in the open bottom of the ring, level with
+     the ring's two ends: HA's ring has radius 145 in a 320-wide box and ends 45\xB0 below level,
+     so its ends are 145 / 320 \xD7 sin 45\xB0 = 32% of the dial's width below the centre. */
+  .centre { position: absolute; inset: 0 8%; text-align: center; pointer-events: none; color: var(--primary-text-color); }
   .centre .head { position: absolute; left: 0; right: 0; bottom: calc(50% + 12cqw); display: flex; flex-direction: column; align-items: center; }
   .centre .name { max-width: 82%; font-size: clamp(12px, 7cqw, 16px); line-height: 1.25; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .centre .word { font-size: clamp(11px, 5.8cqw, 13px); line-height: 1.25; color: var(--secondary-text-color); transition: color .4s ease; }
   .faces { position: absolute; left: 0; right: 0; top: calc(50% - 10cqw); display: grid; justify-items: center; }
-  .face { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 2cqw; }
+  .face { position: relative; grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 2cqw; }
   .big-row { height: 20cqw; display: flex; align-items: center; justify-content: center; gap: 2cqw; }
   .number { position: relative; top: .03em; line-height: 1; font-weight: 400; white-space: nowrap; } /* digits sit a touch high in their line box; the nudge puts their middle on the buttons' middle */
   .number::before, .number .unit { font-size: .36em; vertical-align: top; line-height: 1.5; }
   .number::before { content: "\xB0"; visibility: hidden; } /* balances the unit so the digits sit dead centre */
   .number.target { font-size: 17cqw; min-width: 27cqw; }
   .number.big { font-size: 20cqw; }
-  .step { pointer-events: auto; flex: none; width: clamp(28px, 16cqw, 40px); height: clamp(28px, 16cqw, 40px); --control-button-border-radius: clamp(8px, 4.5cqw, 12px); --control-button-padding: 0; --mdc-icon-size: clamp(16px, 9cqw, 22px); }
-  .line { display: flex; justify-content: center; gap: 4cqw; min-height: 1.3em; font-size: clamp(11px, 5.8cqw, 13px); line-height: 1.3; color: var(--secondary-text-color); --mdc-icon-size: 1.2em; }
+  /* \u2212 and +: square, the same height as the card's rows where the dial has room (18.5% of its width keeps
+     \u2212 22.0 + inside the ring), smaller on a narrow card. Same corner radius as the rows. */
+  .step { pointer-events: auto; flex: none; width: min(var(--cdc-row-height), 18.5cqw); height: min(var(--cdc-row-height), 18.5cqw); --control-button-border-radius: var(--cdc-radius); --control-button-padding: 0; --mdc-icon-size: clamp(16px, 9cqw, 22px); }
+  .line { position: absolute; left: 0; right: 0; top: 42cqw; transform: translateY(-50%); transition: opacity .25s ease; display: flex; justify-content: center; gap: 4cqw; min-height: 1.3em; font-size: clamp(11px, 5.8cqw, 13px); line-height: 1.3; color: var(--secondary-text-color); --mdc-icon-size: 1.2em; }
   .line .item { display: inline-flex; align-items: center; gap: .15em; }
 
   /* Faces: "controls" (dial, \u2212 target +) and "readings" (room temperature, big). Both stay in
@@ -664,6 +668,7 @@ var STYLES = `
     .fan-row, .options { gap: 2px; }
     .divider { margin: 0 2px; }
     .fan-picker .shortcuts, .fan-strip ha-control-select { font-size: 12px; }
+    .slider-row { gap: 4px; }
   }
 
   /* Mode row and the pickers' buttons: HA's select control set up exactly the way HA's own card
@@ -671,40 +676,29 @@ var STYLES = `
      that styles tile feature rows gets the same look here. */
   ha-control-select { flex: none; --control-select-thickness: var(--cdc-row-height); --control-select-border-radius: var(--cdc-radius); --control-select-button-border-radius: var(--cdc-radius); --control-select-padding: 0; }
 
-  /* Slider picker (many speeds): lies over the dial and the fan row (both fade back, the picker
-     rises in). The readout takes the room above the slider and is set like the dial's face:
-     caption, big value, small line. The slider and the buttons are rows like the others, and
-     the buttons sit exactly where the fan row was. */
-  .fan-picker { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: var(--cdc-gap);
+  /* Slider picker (many speeds): takes the place of the two bottom rows (the fan row and the
+     mode row fade back, the picker rises in); the dial stays. Its rows line up exactly with the
+     rows it covers. A one-line readout sits above them, in the open bottom of the dial's ring. */
+  .fan-picker { position: absolute; inset-inline: 12px; bottom: 12px; z-index: 2; display: flex; flex-direction: column; gap: var(--cdc-gap);
                 opacity: 0; visibility: hidden; transform: translateY(12px);
                 transition: opacity .2s ease, transform .4s var(--cdc-ease), visibility 0s linear .4s; }
   .fan-picker.open { opacity: 1; visibility: visible; transform: none; transition: opacity .3s ease .08s, transform .4s var(--cdc-ease) .08s, visibility 0s; }
-  .dial.picker-open { opacity: 0; transform: scale(.94); pointer-events: none; }
-  .fan-row { transition: opacity .25s ease; }
-  .fan-row.picker-open { opacity: 0; pointer-events: none; }
-  .readout { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; color: var(--primary-text-color); }
-  .readout .caption { font-size: 14px; line-height: 1.25; font-weight: 500; }
-  .readout .value { max-width: 100%; font-size: clamp(28px, 17cqh, 40px); line-height: 1; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .readout .value.word { font-size: clamp(22px, 11cqh, 26px); line-height: clamp(28px, 17cqh, 40px); }
+  .fan-row, .mode-row { transition: opacity .25s ease; }
+  .dial.fan-picking .line { opacity: 0; } /* the picker's readout takes the ring's open bottom */
+  .fan-row.picker-open, .mode-row.picker-open { opacity: 0; pointer-events: none; }
+  .readout { position: absolute; left: 0; right: 0; bottom: calc(100% + 2px); display: flex; justify-content: center; align-items: baseline; gap: .3em; pointer-events: none;
+             font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--secondary-text-color); }
+  .readout .value { font-size: 15px; font-weight: 500; color: var(--primary-text-color); overflow: hidden; text-overflow: ellipsis; }
   .readout .of:empty { display: none; }
-  .readout .of { font-size: 13px; line-height: 1.3; color: var(--secondary-text-color); }
-  .fan-picker .close { position: absolute; top: 0; inset-inline-end: 0; width: 32px; height: 32px; --control-button-background-opacity: 0; --control-button-padding: 0; --control-button-icon-color: var(--secondary-text-color); --mdc-icon-size: 20px; }
-  .fan-picker .speed { flex: none; --control-slider-thickness: var(--cdc-row-height); --control-slider-border-radius: var(--cdc-radius); --control-slider-color: var(--cdc-option-color); }
+  .slider-row { display: flex; gap: var(--cdc-gap); height: var(--cdc-row-height); }
+  .fan-picker .close { flex: none; width: var(--cdc-row-height); height: 100%; --control-button-background-opacity: 0; --control-button-border-radius: var(--cdc-radius); --control-button-padding: 0; --control-button-icon-color: var(--secondary-text-color); --mdc-icon-size: 20px; }
+  .fan-picker .speed { flex: 1; min-width: 0; --control-slider-thickness: var(--cdc-row-height); --control-slider-border-radius: var(--cdc-radius); --control-slider-color: var(--cdc-option-color); }
   .fan-picker .shortcuts { --control-select-color: var(--cdc-option-color); }
   /* One mark per speed, drawn inside the slider's track where its handle stops:
      handle centre = margin + half handle + travel * position (HA: margin = thickness / 8, handle 4px). */
   .ticks { --m: calc(var(--cdc-row-height) / 8); }
   .ticks span { position: absolute; top: 36%; height: 28%; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--primary-text-color); opacity: .22;
                 left: calc(var(--m) + 2px + (100% - 2 * var(--m) - 4px) * var(--at)); }
-  /* Very short card (no room for the big readout): it folds into one line right above the
-     slider, with the close button on the same line. */
-  @container (max-height: 165px) {
-    .fan-picker { justify-content: flex-end; }
-    .readout { flex: none; height: 28px; flex-direction: row; justify-content: flex-start; gap: .35em; padding-inline: 4px 32px; }
-    .readout .caption, .readout .value, .readout .value.word, .readout .of { font-size: 14px; line-height: 28px; font-weight: 500; color: var(--primary-text-color); }
-    .fan-picker .close { top: auto; bottom: calc(2 * (var(--cdc-row-height) + var(--cdc-gap))); width: 28px; height: 28px; }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     *, *::before { transition: none !important; animation: none !important; }
   }
@@ -1216,8 +1210,7 @@ function create9(handlers) {
   const el = document.createElement("div");
   el.className = "fan-picker";
   el.dataset.control = "fan-picker";
-  el.innerHTML = `<div class="readout"><span class="caption">Fan speed</span><span class="value"></span><span class="of"></span></div>`;
-  el.append(closeButton(handlers));
+  el.innerHTML = `<div class="readout"><span class="caption">Fan</span><span class="value"></span><span class="of"></span></div><div class="slider-row"></div>`;
   const slider = document.createElement("ha-control-slider");
   slider.className = "speed";
   slider.min = 1;
@@ -1243,7 +1236,8 @@ function create9(handlers) {
     e.stopPropagation();
     handlers.pickLevel(e.detail.value, { close: true });
   });
-  el.append(slider, select);
+  el.querySelector(".slider-row").append(slider, closeButton(handlers));
+  el.append(select);
   return el;
 }
 function drawTicks(ticks, count) {
@@ -1495,7 +1489,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.10";
+var VERSION = "0.2.11";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };
@@ -1566,7 +1560,7 @@ var ClimateDialCard = class extends HTMLElement {
     if (!this._pickerOpen) return;
     this._pickerTimer = setTimeout(() => this._setPicker(false), PICKER_CLOSE_MS);
   }
-  /** Builds the card once: ha-card > glow + body > upper (dial area, fan row with its strip picker; the slider picker lies over both) / mode row. */
+  /** Builds the card once: ha-card > glow + body > upper (dial area, fan row with its strip picker) / mode row; the slider picker lies over the two rows. */
   _build() {
     const root = this.shadowRoot || this.attachShadow({ mode: "open" });
     root.innerHTML = `<style>${STYLES}</style><ha-card><div class="body"><div class="upper"><div class="dial-area"><div class="dial"></div></div><div class="fan-row"><div class="divider"></div></div></div></div></ha-card>`;
@@ -1578,7 +1572,7 @@ var ClimateDialCard = class extends HTMLElement {
     this._fanRow = root.querySelector(".fan-row");
     this._dialBox.append(p.dial, p.centre);
     p.centre.querySelector(".faces").append(p.targetFace, p.readingsFace);
-    root.querySelector(".upper").append(p.fanPicker);
+    root.querySelector(".body").append(p.fanPicker);
     this._fanRow.prepend(p.fanButton);
     this._fanRow.append(p.options, p.fanStrip);
     root.querySelector(".body").append(p.modeRow);
@@ -1601,8 +1595,9 @@ var ClimateDialCard = class extends HTMLElement {
     const pickerOpen = this._pickerOpen;
     const sliderOpen = pickerOpen && v.picker === "slider";
     this._dialBox.dataset.face = v.face;
-    this._dialBox.classList.toggle("picker-open", sliderOpen);
+    this._dialBox.classList.toggle("fan-picking", sliderOpen);
     this._fanRow.classList.toggle("picker-open", sliderOpen);
+    this._parts.modeRow.classList.toggle("picker-open", sliderOpen);
     this._parts.fanPicker.classList.toggle("open", sliderOpen);
     this._fanRow.classList.toggle("picking", pickerOpen && v.picker === "buttons");
     this._fanRow.hidden = !v.levels && v.options.length === 0;
