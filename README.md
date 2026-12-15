@@ -7,7 +7,7 @@ It is built from Home Assistant's own controls: the thermostat dial, the select 
 ## What it shows
 
 - **Dial:** HA's thermostat dial. Drag it to set the target. The arc takes the mode's colour, using the same theme variables as the stock thermostat card (`--state-climate-heat-color` and so on).
-- **Inside the dial:** the name and what the device is doing (Heating, Cooling, Fan only, Off), then one of two faces:
+- **Inside the dial:** the name at the top, then one of the faces below, with what the device is doing (Heating, Cooling, Fan only, Off) under the big row and the room readings under that:
   - **Controls** (modes with a target): **−** target **+**, one step per press (presses are batched into one call), with room temperature and humidity underneath.
   - **Readings** (off, fan only, dry): the room temperature big, humidity underneath. The dial fades out, since there is nothing to set.
   - Switching between the two is animated. With "reduce motion" set on the device, it switches instantly.

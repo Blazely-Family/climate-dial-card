@@ -40,14 +40,15 @@ export const STYLES = `
   .dial-slider { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .35s ease, transform .5s var(--cdc-ease); }
 
   /* Words inside the dial. The faces' big row (− target +, or the big reading) is 20cqw tall and
-     is pinned to the exact centre of the ring; the name and mode word sit just above it. The
-     small line (room temperature, humidity) sits down in the open bottom of the ring, level with
+     is pinned to the exact centre of the ring; the name sits just above it, and the mode word
+     halfway between it and the small line. The small line (room temperature, humidity) sits down in the open bottom of the ring, level with
      the ring's two ends: HA's ring has radius 145 in a 320-wide box and ends 45° below level,
      so its ends are 145 / 320 × sin 45° = 32% of the dial's width below the centre. */
   .centre { position: absolute; inset: 0 8%; text-align: center; pointer-events: none; color: var(--primary-text-color); }
   .centre .head { position: absolute; left: 0; right: 0; bottom: calc(50% + 12cqw); display: flex; flex-direction: column; align-items: center; }
   .centre .name { max-width: 82%; font-size: clamp(12px, 7cqw, 16px); line-height: 1.25; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .centre .word { font-size: clamp(11px, 5.8cqw, 13px); line-height: 1.25; color: var(--secondary-text-color); transition: color .4s ease; }
+  .centre .state { position: absolute; left: 0; right: 0; top: calc(50% + 21cqw); transform: translateY(-50%); font-size: clamp(11px, 5.8cqw, 13px); line-height: 1.25; white-space: nowrap; color: var(--secondary-text-color); transition: color .4s ease, opacity .25s ease; }
+  .dial.fan-picking .centre .state { opacity: 0; } /* the picker's readout takes the ring's open bottom */
   .faces { position: absolute; left: 0; right: 0; top: calc(50% - 10cqw); display: grid; justify-items: center; }
   .face { position: relative; grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 2cqw; }
   .big-row { height: 20cqw; display: flex; align-items: center; justify-content: center; gap: 2cqw; }
