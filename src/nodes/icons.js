@@ -5,7 +5,7 @@
  */
 import {
   mdiPower, mdiFan, mdiSnowflake, mdiFire, mdiSunSnowflakeVariant, mdiWaterPercent,
-  mdiThermostatAuto, mdiArrowOscillating, mdiWavesArrowLeft, mdiPowerSleep, mdiLeaf,
+  mdiThermostatAuto, mdiArrowOscillating, mdiAirPurifier, mdiPowerSleep, mdiLeaf,
   mdiSofa, mdiRocketLaunch, mdiHome, mdiAccountArrowRight, mdiMinus, mdiPlus,
   mdiThermometer, mdiWater, mdiWeatherWindy, mdiRadiator, mdiClose,
 } from "@mdi/js";
@@ -16,7 +16,7 @@ export const ICONS = {
   thermometer: mdiThermometer,
   water: mdiWater,
   swing: mdiArrowOscillating,
-  reverse: mdiWavesArrowLeft, /* air sent back the other way; an arrow pair read too much like swing */
+  reverse: mdiAirPurifier, /* on a purifier fan, reverse sends the air out the back: purify without a breeze. Arrow icons read too much like swing. */
   close: mdiClose,
 };
 
