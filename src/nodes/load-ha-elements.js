@@ -10,7 +10,6 @@ export const NEEDED = [
   "ha-control-select",
   "ha-control-slider",
   "ha-control-button",
-  "ha-control-button-group",
   "ha-svg-icon",
 ];
 

@@ -93,17 +93,26 @@ test("faces: off and fan only show room readings, heat shows the dial", () => {
   assert.equal(buildView(hassWith(states), heaterConfig, null).face, "readings", "off");
 });
 
-test("fan with 10 speeds gets a slider and default Low/Med/High at 2, 5, 9", () => {
+test("fan with 10 speeds gets a slider and default Low/Med/High at 3, 7, 10", () => {
   const v = buildView(hassWith(fanHeater), heaterConfig, null);
   assert.equal(v.picker, "slider");
-  assert.deepEqual(v.shortcuts, [{ name: "Low", key: "20" }, { name: "Med", key: "50" }, { name: "High", key: "90" }]);
+  assert.deepEqual(v.shortcuts, [{ name: "Low", key: "30" }, { name: "Med", key: "70" }, { name: "High", key: "100" }]);
 });
 
-test("named fan modes give named shortcuts; 3 speeds use the strip", () => {
+test("3 speeds are buttons; 4 or more get the slider", () => {
   const v = buildView(hassWith(splitSystem), { entity: "climate.loft_ac" }, null);
-  assert.equal(v.picker, "strip");
+  assert.equal(v.picker, "slider");
   const d = buildView(hassWith(ducted), { entity: "climate.hall_ac" }, null);
-  assert.equal(d.picker, "strip");
+  assert.equal(d.picker, "buttons");
+});
+
+test("fan button says the level in words, and Off when the fan is not running", () => {
+  assert.equal(buildView(hassWith(ducted), { entity: "climate.hall_ac" }, null).fanLabel, "Fan Mid");
+  assert.equal(buildView(hassWith(fanHeater), heaterConfig, null).fanLabel, "Fan Auto");
+  const states = structuredClone(fanHeater);
+  states["fan.study_heater"].state = "off";
+  assert.equal(buildView(hassWith(states), heaterConfig, null).fanLabel, "Fan Off");
+  assert.equal(buildView(hassWith(panelHeater), { entity: "climate.den_panel" }, null).fanLabel, null);
 });
 
 test("custom shortcuts replace the defaults; unknown levels are dropped", () => {

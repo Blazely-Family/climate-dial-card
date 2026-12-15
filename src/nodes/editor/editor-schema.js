@@ -2,10 +2,10 @@
  * editor-schema: builds the visual editor's form from what the picked entities offer, so the
  * editor only ever lists modes, options and fan levels the device really has.
  * In:  found = { modes[], options[], levels } (from pipeline.findOffers)
- *      Fans with more than MAX_STRIP_SPEEDS speeds also get three shortcut slots (name + speed).
+ *      Fans with more than MAX_BUTTON_SPEEDS speeds also get three shortcut slots (name + speed).
  * Out: an ha-form schema (array) and LABELS for its fields
  */
-import { MAX_STRIP_SPEEDS } from "../pipeline.js";
+import { MAX_BUTTON_SPEEDS } from "../pipeline.js";
 import { SHORTCUT_SLOTS } from "./editor-tidy.js";
 
 const opts = (items, valueOf, labelOf) => items.map((i) => ({ value: String(valueOf(i)), label: labelOf(i) }));
@@ -20,7 +20,6 @@ export const LABELS = {
   modes: "Mode buttons to show",
   options: "Option buttons to show",
   levels: "Fan levels to show",
-  level_display: "Show fan levels as",
   shortcut_1_name: "Shortcut 1 name", shortcut_1_level: "Shortcut 1 speed",
   shortcut_2_name: "Shortcut 2 name", shortcut_2_level: "Shortcut 2 speed",
   shortcut_3_name: "Shortcut 3 name", shortcut_3_level: "Shortcut 3 speed",
@@ -34,10 +33,7 @@ export function buildSchema(found) {
   const show = [];
   if (found.modes.length) show.push({ name: "modes", selector: { select: { multiple: true, mode: "list", options: opts(found.modes, (m) => m.value, (m) => m.label) } } });
   if (found.options.length) show.push({ name: "options", selector: { select: { multiple: true, mode: "list", options: opts(found.options, (o) => o.key, (o) => o.label) } } });
-  if (levels.length) {
-    show.push({ name: "levels", selector: { select: { multiple: true, mode: "list", options: opts(levels, (l) => l.key, (l) => l.name) } } });
-    show.push({ name: "level_display", selector: { select: { mode: "dropdown", options: [{ value: "bars", label: "Signal bars" }, { value: "names", label: "Names" }] } } });
-  }
+  if (levels.length) show.push({ name: "levels", selector: { select: { multiple: true, mode: "list", options: opts(levels, (l) => l.key, (l) => l.name) } } });
 
   const schema = [
     { name: "entity", required: true, selector: { entity: { domain: "climate" } } },
@@ -55,7 +51,7 @@ export function buildSchema(found) {
       schema: levels.map((l) => ({ name: l.key, selector: { text: {} } })) });
   }
   const speeds = levels.filter((l) => !l.auto);
-  if (speeds.length > MAX_STRIP_SPEEDS) {
+  if (speeds.length > MAX_BUTTON_SPEEDS) {
     const levelOptions = opts(speeds, (l) => l.key, (l) => l.name);
     schema.push({ type: "expandable", flatten: true, title: "Fan slider shortcuts (blank = Low / Med / High)", schema: SHORTCUT_SLOTS.flatMap((n) => [
       { type: "grid", name: "", schema: [

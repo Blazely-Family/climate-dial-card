@@ -3,10 +3,11 @@
  * In:  levels (from pick-items: { items[] } or null), config (config.shortcuts = [{ name, level }])
  * Out: [{ name, key }] — only shortcuts that point at a level being shown
  * Defaults when none are set: levels named low / medium (or mid) / high if the device has them,
- * otherwise the speeds at about 20%, 50% and 90% of the range (2, 5 and 9 of 10).
+ * otherwise the speeds a third, two thirds and all the way up the range (3, 7 and 10 of 10),
+ * the same split Home Assistant uses for low / medium / high.
  */
 const NAMED = [["Low", ["low"]], ["Med", ["medium", "mid"]], ["High", ["high"]]];
-const SPOTS = [["Low", 0.2], ["Med", 0.5], ["High", 0.9]];
+const SPOTS = [["Low", 1 / 3], ["Med", 2 / 3], ["High", 1]];
 
 export function pickShortcuts(levels, config) {
   if (!levels) return [];

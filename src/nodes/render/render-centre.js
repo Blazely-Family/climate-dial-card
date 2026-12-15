@@ -1,19 +1,15 @@
 /**
- * render-centre: the words inside the dial: name, mode word, target, room temperature + humidity.
- * In:  create() ; update(el, view) with view.readout and view.tone
- * Out: a div. The card moves its .target into the −/+ row (render-stepper).
- * The block ignores presses (they fall through to the card), except the −/+ buttons.
+ * render-centre: the words that stay put inside the dial whatever it is doing: the name and
+ * the mode word ("Heating", "Off"). Below them is the slot the two faces share
+ * (render-target-face, render-readings-face); the card puts both faces in it.
+ * In:  create() ; update(el, view) with view.readout, view.running, view.tone
+ * Out: a div.centre with an empty .faces slot
+ * The block ignores presses (they fall through to the card); only buttons inside take them.
  */
-import { ICONS } from "../icons.js";
-
-const icon = (path) => { const i = document.createElement("ha-svg-icon"); i.path = path; return i; };
-
 export function create() {
   const el = document.createElement("div");
   el.className = "centre";
-  el.innerHTML = `<div class="name"></div><div class="word"></div><div class="target"><span class="value"></span><span class="unit"></span></div><div class="line"><span class="temp"></span><span class="hum"></span></div>`;
-  el.querySelector(".temp").append(icon(ICONS.thermometer), document.createElement("span"));
-  el.querySelector(".hum").append(icon(ICONS.water), document.createElement("span"));
+  el.innerHTML = `<div class="name"></div><div class="word"></div><div class="faces"></div>`;
   return el;
 }
 
@@ -24,12 +20,4 @@ export function update(el, view) {
   const word = el.querySelector(".word");
   word.textContent = r.word;
   word.style.color = view.running ? view.tone : "";
-  el.querySelector(".target .value").textContent = r.targetText;
-  el.querySelector(".target .unit").textContent = r.unit;
-  const temp = el.querySelector(".temp");
-  temp.hidden = r.current == null;
-  temp.lastChild.textContent = r.current == null ? "" : `${r.current}°`;
-  const hum = el.querySelector(".hum");
-  hum.hidden = r.humidity == null;
-  hum.lastChild.textContent = r.humidity == null ? "" : `${Math.round(r.humidity)}%`;
 }

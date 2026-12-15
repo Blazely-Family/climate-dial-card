@@ -13,19 +13,21 @@ import { runCardAction } from "./nodes/act-card.js";
 import { detectGesture } from "./nodes/detect-gesture.js";
 import * as dial from "./nodes/render/render-dial.js";
 import * as centre from "./nodes/render/render-centre.js";
-import * as chip from "./nodes/render/render-chip.js";
-import * as stepper from "./nodes/render/render-stepper.js";
-import * as strip from "./nodes/render/render-strip.js";
+import * as targetFace from "./nodes/render/render-target-face.js";
+import * as readingsFace from "./nodes/render/render-readings-face.js";
+import * as fanButton from "./nodes/render/render-fan-button.js";
+import * as options from "./nodes/render/render-options.js";
 import * as modeRow from "./nodes/render/render-mode-row.js";
 import * as glow from "./nodes/render/render-glow.js";
-import * as readings from "./nodes/render/render-readings.js";
 import * as fanPicker from "./nodes/render/render-fan-picker.js";
 import { ClimateDialCardEditor } from "./nodes/editor/editor.js";
 
-const VERSION = "0.1.0";
-/** The speed strip closes this long after opening; the slider picker this long after the last touch. */
-const CLOSE_MS = { strip: 4000, slider: 8000 };
+const VERSION = "0.2.0";
+/** The fan picker closes itself this long after the last touch. */
+const PICKER_CLOSE_MS = 8000;
 const BUMP_MS = 250;
+/** Every part, in drawing order. Each has create(handlers) and update(element, view). */
+const PARTS = { glow, dial, centre, targetFace, readingsFace, fanButton, options, modeRow, fanPicker };
 
 class ClimateDialCard extends HTMLElement {
   static getConfigElement() { return document.createElement("climate-dial-card-editor"); }
@@ -61,7 +63,7 @@ class ClimateDialCard extends HTMLElement {
       preview: (value) => this._target.preview(value),
       commit: (value) => this._target.commit(this._hass, this._view.facts, value),
       nudge: (steps) => this._target.nudge(this._hass, this._view.facts, steps),
-      toggleStrip: () => this._setPicker(!this._pickerOpen),
+      togglePicker: () => this._setPicker(!this._pickerOpen),
       closePicker: () => this._setPicker(false),
       touchPicker: () => this._armPickerClose(),
       pickLevel: (key, { close = true } = {}) => {
@@ -87,40 +89,27 @@ class ClimateDialCard extends HTMLElement {
   _armPickerClose() {
     clearTimeout(this._pickerTimer);
     if (!this._pickerOpen) return;
-    const ms = CLOSE_MS[this._view?.picker] || CLOSE_MS.strip;
-    this._pickerTimer = setTimeout(() => this._setPicker(false), ms);
+    this._pickerTimer = setTimeout(() => this._setPicker(false), PICKER_CLOSE_MS);
   }
 
+  /** Builds the card once: ha-card > glow + body > dial area (dial, centre, picker) / fan row / mode row. */
   _build() {
     const root = this.shadowRoot || this.attachShadow({ mode: "open" });
-    root.innerHTML = `<style>${STYLES}</style><ha-card><div class="body"><div class="dial-area"><div class="dial"><div class="bottom"></div></div></div></div></ha-card>`;
-    const card = root.querySelector("ha-card");
+    root.innerHTML = `<style>${STYLES}</style><ha-card><div class="body"><div class="dial-area"><div class="dial"></div></div><div class="fan-row"><div class="divider"></div></div></div></ha-card>`;
     const h = this._handlers;
-    this._parts = {
-      glow: glow.create(),
-      dial: dial.create(h),
-      centre: centre.create(),
-      chip: chip.create(h),
-      stepper: stepper.create(h),
-      strip: strip.create(h),
-      modeRow: modeRow.create(h),
-      readings: readings.create(),
-      fanPicker: fanPicker.create(h),
-    };
-    const p = this._parts;
-    const dialBox = root.querySelector(".dial");
-    dialBox.prepend(p.dial, p.centre, p.readings);
+    const p = Object.fromEntries(Object.entries(PARTS).map(([name, part]) => [name, part.create(h)]));
+    this._parts = p;
+    this._card = root.querySelector("ha-card");
+    this._dialBox = root.querySelector(".dial");
+    this._fanRow = root.querySelector(".fan-row");
+    this._dialBox.append(p.dial, p.centre);
+    p.centre.querySelector(".faces").append(p.targetFace, p.readingsFace);
     root.querySelector(".dial-area").append(p.fanPicker);
-    this._dialBox = dialBox;
-    const target = p.centre.querySelector(".target");
-    target.replaceWith(p.stepper);
-    p.stepper.querySelector(".target-slot").append(target);
-    this._bottom = root.querySelector(".bottom");
-    this._bottom.append(p.chip, p.strip);
+    this._fanRow.prepend(p.fanButton);
+    this._fanRow.append(p.options);
     root.querySelector(".body").append(p.modeRow);
-    card.prepend(p.glow);
-    detectGesture(card, (gesture) => runCardAction(this, this._config, gesture));
-    this._card = card;
+    this._card.prepend(p.glow);
+    detectGesture(this._card, (gesture) => runCardAction(this, this._config, gesture));
   }
 
   _render() {
@@ -133,32 +122,23 @@ class ClimateDialCard extends HTMLElement {
       this._parts.centre.querySelector(".name").textContent = `Not found: ${this._config.entity}`;
       return;
     }
-    glow.update(this._parts.glow, v);
-    dial.update(this._parts.dial, v);
-    centre.update(this._parts.centre, v);
-    chip.update(this._parts.chip, v);
-    stepper.update(this._parts.stepper, v);
-    strip.update(this._parts.strip, v);
-    modeRow.update(this._parts.modeRow, v);
-    readings.update(this._parts.readings, v);
-    fanPicker.update(this._parts.fanPicker, v);
-    this._dialBox.classList.toggle("face-readings", v.face === "readings");
+    for (const [name, part] of Object.entries(PARTS)) part.update(this._parts[name], v);
     this._bumpTarget(v.readout?.targetText);
 
-    const open = this._pickerOpen && Boolean(v.levels);
-    const stripOpen = open && v.picker === "strip";
-    const sliderOpen = open && v.picker === "slider";
-    this._parts.chip.classList.toggle("strip-hidden", stripOpen);
-    this._parts.strip.hidden = !stripOpen;
-    this._parts.fanPicker.classList.toggle("open", sliderOpen);
-    this._dialBox.classList.toggle("picker-open", sliderOpen);
+    const pickerOpen = this._pickerOpen && Boolean(v.levels);
+    this._dialBox.dataset.face = v.face;
+    this._dialBox.classList.toggle("picker-open", pickerOpen);
+    this._parts.fanPicker.classList.toggle("open", pickerOpen);
+    this._parts.fanButton.classList.toggle("open", pickerOpen);
+    this._fanRow.hidden = !v.levels && v.options.length === 0;
+    this._fanRow.classList.toggle("split", Boolean(v.levels) && v.options.length > 0);
   }
 }
 
 /** A small nudge on the target number when it changes, so a press visibly lands. */
 ClimateDialCard.prototype._bumpTarget = function bumpTarget(text) {
   if (this._lastTarget !== undefined && text !== this._lastTarget) {
-    const t = this._parts.stepper.querySelector(".target");
+    const t = this._parts.targetFace.querySelector(".target");
     t.classList.remove("bump");
     void t.offsetWidth;
     t.classList.add("bump");

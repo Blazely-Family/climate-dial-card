@@ -95,6 +95,7 @@ __export(climate_modes_exports, {
 // node_modules/@mdi/js/mdi.js
 var mdiAccountArrowRight = "M18 16H14V18H18V20L21 17L18 14V16M11 4C8.8 4 7 5.8 7 8S8.8 12 11 12 15 10.2 15 8 13.2 4 11 4M11 14C6.6 14 3 15.8 3 18V20H12.5C12.2 19.2 12 18.4 12 17.5C12 16.3 12.3 15.2 12.9 14.1C12.3 14.1 11.7 14 11 14";
 var mdiArrowOscillating = "M6 14H9L5 18L1 14H4C4 11.3 5.7 6.6 11 6.1V8.1C7.6 8.6 6 11.9 6 14M20 14C20 11.3 18.3 6.6 13 6.1V8.1C16.4 8.7 18 11.9 18 14H15L19 18L23 14H20Z";
+var mdiChevronDown = "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z";
 var mdiClose = "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z";
 var mdiFan = "M12,11A1,1 0 0,0 11,12A1,1 0 0,0 12,13A1,1 0 0,0 13,12A1,1 0 0,0 12,11M12.5,2C17,2 17.11,5.57 14.75,6.75C13.76,7.24 13.32,8.29 13.13,9.22C13.61,9.42 14.03,9.73 14.35,10.13C18.05,8.13 22.03,8.92 22.03,12.5C22.03,17 18.46,17.1 17.28,14.73C16.78,13.74 15.72,13.3 14.79,13.11C14.59,13.59 14.28,14 13.88,14.34C15.87,18.03 15.08,22 11.5,22C7,22 6.91,18.42 9.27,17.24C10.25,16.75 10.69,15.71 10.89,14.79C10.4,14.59 9.97,14.27 9.65,13.87C5.96,15.85 2,15.07 2,11.5C2,7 5.56,6.89 6.74,9.26C7.24,10.25 8.29,10.68 9.22,10.87C9.41,10.39 9.73,9.97 10.14,9.65C8.15,5.96 8.94,2 12.5,2Z";
 var mdiFire = "M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2M14.5 17.5C14.22 17.74 13.76 18 13.4 18.1C12.28 18.5 11.16 17.94 10.5 17.28C11.69 17 12.4 16.12 12.61 15.23C12.78 14.43 12.46 13.77 12.33 13C12.21 12.26 12.23 11.63 12.5 10.94C12.69 11.32 12.89 11.7 13.13 12C13.9 13 15.11 13.44 15.37 14.8C15.41 14.94 15.43 15.08 15.43 15.23C15.46 16.05 15.1 16.95 14.5 17.5H14.5Z";
@@ -124,7 +125,8 @@ var ICONS = {
   water: mdiWater,
   swing: mdiArrowOscillating,
   reverse: mdiSwapHorizontal,
-  close: mdiClose
+  close: mdiClose,
+  chevronDown: mdiChevronDown
 };
 var MODE_ICONS = {
   off: mdiPower,
@@ -440,7 +442,7 @@ function pickFace(mode, facts) {
 
 // src/nodes/pick-shortcuts.js
 var NAMED = [["Low", ["low"]], ["Med", ["medium", "mid"]], ["High", ["high"]]];
-var SPOTS = [["Low", 0.2], ["Med", 0.5], ["High", 0.9]];
+var SPOTS = [["Low", 1 / 3], ["Med", 2 / 3], ["High", 1]];
 function pickShortcuts(levels, config) {
   if (!levels) return [];
   const speeds = levels.items.filter((l) => !l.auto);
@@ -461,8 +463,15 @@ function pickShortcuts(levels, config) {
   }).filter((s) => !seen.has(s.key) && seen.add(s.key));
 }
 
+// src/nodes/pick-fan-label.js
+function pickFanLabel(levels, fanOn) {
+  if (!levels) return null;
+  const cur = levels.currentItem;
+  return `Fan ${fanOn && cur ? cur.name : "Off"}`;
+}
+
 // src/nodes/pipeline.js
-var MAX_STRIP_SPEEDS = 5;
+var MAX_BUTTON_SPEEDS = 3;
 var READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature };
 var MODE_SOURCES = [climate_modes_exports, fan_only_mode_exports];
 var LEVEL_SOURCES = [climate_fan_modes_exports, fan_speeds_exports];
@@ -502,10 +511,10 @@ function buildView(hass, config, pending) {
     options: items.options,
     levels: items.levels,
     shortcuts: pickShortcuts(items.levels, config),
-    picker: items.levels ? items.levels.items.filter((l) => !l.auto).length > MAX_STRIP_SPEEDS ? "slider" : "strip" : null,
+    picker: items.levels ? items.levels.items.filter((l) => !l.auto).length > MAX_BUTTON_SPEEDS ? "slider" : "buttons" : null,
+    fanLabel: pickFanLabel(items.levels, fanOn),
     face: pickFace(mode, facts),
     fanOn,
-    levelDisplay: config.level_display || "bars",
     glow: config.glow,
     readout,
     dial: c ? {
@@ -527,102 +536,105 @@ var STYLES = `
     --cdc-option-color: var(--state-active-color, var(--amber-color, #ffc107));
     --cdc-row-height: var(--feature-height, 42px);
     --cdc-radius: var(--feature-border-radius, 12px);
-    --cdc-pad: 4px;
+    --cdc-gap: 8px;
+    --cdc-inset: 4px; /* same inset HA's select control gives its buttons */
+    --cdc-ease: cubic-bezier(.2, .8, .2, 1);
     display: block;
     height: 100%;
   }
   ha-card { height: 100%; box-sizing: border-box; overflow: hidden; position: relative; }
-  .body { position: relative; height: 100%; box-sizing: border-box; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-  .glow { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .4s; box-shadow: inset 0 0 32px -8px var(--cdc-glow); }
+  .body { position: relative; height: 100%; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: var(--cdc-gap); container-type: inline-size; }
+  [hidden] { display: none !important; }
+  .glow { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .5s ease, box-shadow .5s ease; box-shadow: inset 0 0 32px -8px var(--cdc-glow); }
   .glow.on { opacity: .8; }
 
-  .dial-area { flex: 1; min-height: 0; container-type: size; display: flex; justify-content: center; align-items: center; }
-  .dial { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; container-type: inline-size; }
-  .dial-slider { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* Dial area: the dial is the biggest that fits. Its ring is open at the bottom, so only the
+     top 87% of the square is drawn on; the square may hang 13% below the area, unseen. */
+  .dial-area { position: relative; flex: 1; min-height: 0; container-type: size; display: flex; justify-content: center; align-items: center; }
+  .dial { --cdc-dial: min(100cqw, 100cqh / .87); position: relative; flex: none; width: var(--cdc-dial); margin-bottom: calc(var(--cdc-dial) * -.13); aspect-ratio: 1; container-type: inline-size; transition: opacity .25s ease, transform .4s var(--cdc-ease); }
+  .dial-slider { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .35s ease, transform .5s var(--cdc-ease); }
 
-  .centre { position: absolute; left: 8%; right: 8%; top: 18%; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; color: var(--primary-text-color); }
-  .centre .name { max-width: 84%; font-size: 6.5cqw; line-height: 1.3; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .centre .word { font-size: 5.5cqw; line-height: 1.3; color: var(--secondary-text-color); }
-  .target-row { display: flex; align-items: center; justify-content: center; gap: 2cqw; margin: 1cqw 0; }
-  .target-row .step { pointer-events: auto; width: clamp(28px, 17cqw, 36px); height: clamp(28px, 17cqw, 36px); flex: none; --control-button-border-radius: 10px; --control-button-padding: 0; --mdc-icon-size: clamp(16px, 9cqw, 20px); }
-  .target-slot { min-width: 30cqw; }
-  .centre .target { font-size: 17cqw; line-height: 1.1; font-weight: 400; white-space: nowrap; }
-  .centre .target .unit { font-size: 6cqw; vertical-align: top; margin-left: .5cqw; }
-  .centre .line { display: flex; gap: 3cqw; font-size: 5.5cqw; line-height: 1.4; color: var(--secondary-text-color); --mdc-icon-size: 6cqw; }
-  .centre .line > span { display: inline-flex; align-items: center; gap: .5cqw; }
-  .centre .line [hidden] { display: none; }
+  /* Words inside the dial. Name and mode word stay put; the two faces share the slot below. */
+  .centre { position: absolute; inset: 17% 11% auto 11%; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; color: var(--primary-text-color); }
+  .centre .name { max-width: 82%; font-size: clamp(12px, 7cqw, 16px); line-height: 1.25; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .centre .word { font-size: clamp(11px, 5.8cqw, 13px); line-height: 1.25; color: var(--secondary-text-color); transition: color .4s ease; }
+  .faces { display: grid; justify-items: center; width: 100%; margin-top: 2cqw; }
+  .face { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 2cqw; }
+  .big-row { height: 20cqw; display: flex; align-items: center; justify-content: center; gap: 2cqw; }
+  .number { line-height: 1; font-weight: 400; white-space: nowrap; }
+  .number::before, .number .unit { font-size: .36em; vertical-align: top; line-height: 1.5; }
+  .number::before { content: "\xB0"; visibility: hidden; } /* balances the unit so the digits sit dead centre */
+  .number.target { font-size: 17cqw; min-width: 27cqw; }
+  .number.big { font-size: 20cqw; }
+  .step { pointer-events: auto; flex: none; width: clamp(28px, 16cqw, 40px); height: clamp(28px, 16cqw, 40px); --control-button-border-radius: clamp(8px, 4.5cqw, 12px); --control-button-padding: 0; --mdc-icon-size: clamp(16px, 9cqw, 22px); }
+  .line { display: flex; justify-content: center; gap: 4cqw; min-height: 1.3em; font-size: clamp(11px, 5.8cqw, 13px); line-height: 1.3; color: var(--secondary-text-color); --mdc-icon-size: 1.2em; }
+  .line .item { display: inline-flex; align-items: center; gap: .15em; }
 
-  .chip { height: clamp(24px, 14cqw, 32px); width: auto; min-width: 34cqw; --control-button-padding: 0 10px; --control-button-border-radius: 10px;
-          --control-button-background-color: var(--cdc-option-color); --control-button-background-opacity: .18; --control-button-icon-color: var(--cdc-option-color); --mdc-icon-size: 18px; }
-  .chip[hidden], .chip.strip-hidden { display: none; }
-  .chip .auto { font-size: 11px; font-weight: 500; margin-inline-end: 4px; }
-  .chip .auto[hidden] { display: none; }
-  .chip.is-auto .bars { opacity: .5; }
-  .chip.is-off { --control-button-background-color: var(--disabled-color); --control-button-icon-color: var(--secondary-text-color); }
-  .chip .name { display: none; font-size: 12px; }
-  .chip.show-names .name { display: inline; }
-  .chip.show-names .bars { display: none; }
-
-  /* The dial's open bottom: the fan chip, or the speed strip while it is open. */
-  .bottom { position: absolute; left: 0; right: 0; bottom: 2%; height: min(var(--cdc-row-height), 20cqw); display: flex; align-items: center; justify-content: center; }
-  .bottom .strip { position: absolute; inset: 0; height: 100%; background: var(--ha-card-background, var(--card-background-color, #1c1c1c)); border-radius: var(--cdc-radius); }
-  .bottom [hidden] { display: none; }
-
-  /* Faces: "controls" (dial, \u2212 target +) and "readings" (room temperature + humidity, big).
-     Both stay in the page; switching cross-fades and scales so the change reads as one motion. */
-  .dial-slider, .centre { transition: opacity .3s ease, transform .45s cubic-bezier(.2, .8, .2, 1); }
-  .dial.face-readings .dial-slider { opacity: 0; transform: scale(.86); pointer-events: none; }
-  .dial.face-readings .centre { opacity: 0; transform: scale(.92); }
-  .dial.face-readings .centre * { pointer-events: none !important; }
-  .readings { position: absolute; inset: 6% 6% 24% 6%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-              pointer-events: none; opacity: 0; transform: scale(1.08); transition: opacity .3s ease .05s, transform .45s cubic-bezier(.2, .8, .2, 1); }
-  .dial.face-readings .readings { opacity: 1; transform: none; }
-  .readings .name { font-size: 6.5cqw; line-height: 1.3; font-weight: 500; color: var(--primary-text-color); }
-  .readings .word { font-size: 5.5cqw; line-height: 1.3; color: var(--secondary-text-color); transition: color .3s; }
-  .readings .big { font-size: 25cqw; line-height: 1.05; font-weight: 400; color: var(--primary-text-color); margin-top: 2cqw; }
-  .readings .big .unit { font-size: 9cqw; vertical-align: top; }
-  .readings .hum { display: inline-flex; align-items: center; gap: 1cqw; font-size: 9cqw; color: var(--secondary-text-color); --mdc-icon-size: 8cqw; }
-  .readings [hidden] { display: none; }
-  .centre .word { transition: color .3s; }
-  .chip { transition: opacity .25s, transform .3s cubic-bezier(.2, .8, .2, 1); }
+  /* Faces: "controls" (dial, \u2212 target +) and "readings" (room temperature, big). Both stay in
+     the page. On a switch the old face drops out quickly, then the new one settles in, while
+     the dial ring winds in or out. (A transition uses the timings of the state it is going to.) */
+  .face { transition: opacity .3s ease .12s, transform .5s var(--cdc-ease) .1s; }
+  .dial[data-face="controls"] .face-readings, .dial[data-face="readings"] .face-controls { opacity: 0; transition: opacity .14s ease, transform .3s ease; }
+  .dial[data-face="controls"] .face-readings { transform: scale(1.15); }
+  .dial[data-face="readings"] .face-controls { transform: scale(.8); }
+  .dial[data-face="readings"] .face-controls .step { pointer-events: none; }
+  .dial[data-face="readings"] .dial-slider { opacity: 0; transform: scale(.9) rotate(-24deg); pointer-events: none; }
 
   /* The target number gives a small nudge when it changes. */
-  @keyframes cdc-bump { from { transform: translateY(-4%); opacity: .55; } to { transform: none; opacity: 1; } }
-  .centre .target.bump { animation: cdc-bump .25s ease-out; }
+  @keyframes cdc-bump { from { transform: translateY(-6%); opacity: .5; } to { transform: none; opacity: 1; } }
+  .number.target.bump { animation: cdc-bump .25s ease-out; }
 
-  /* Fan picker (many speeds): slides up over the dial. */
-  .dial-area { position: relative; }
-  .fan-picker { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 8px;
-                background: var(--ha-card-background, var(--card-background-color, #1c1c1c)); border-radius: var(--cdc-radius);
-                opacity: 0; visibility: hidden; transform: translateY(10%); transition: opacity .25s ease, transform .35s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .35s; }
-  .fan-picker.open { opacity: 1; visibility: visible; transform: none; transition: opacity .25s ease, transform .35s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
-  .dial.picker-open { opacity: 0; transform: scale(.96); }
-  .dial { transition: opacity .25s ease, transform .35s cubic-bezier(.2, .8, .2, 1); }
-  .fan-picker .head { position: relative; display: flex; align-items: center; justify-content: center; min-height: 32px; }
-  .fan-picker .title { font-size: 14px; font-weight: 500; color: var(--primary-text-color); }
-  .fan-picker .close { position: absolute; right: 0; width: 32px; height: 32px; --control-button-background-opacity: 0; --control-button-padding: 0; --mdc-icon-size: 20px; }
-  .fan-picker .status { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; color: var(--primary-text-color); --mdc-icon-size: 20px; }
-  .fan-picker .status ha-svg-icon { color: var(--secondary-text-color); }
-  .fan-picker .speed { --control-slider-thickness: var(--cdc-row-height); --control-slider-border-radius: var(--cdc-radius); --control-slider-color: var(--cdc-option-color); }
-  .fan-picker .ticks { position: relative; height: 6px; margin: 4px 10px 0; }
-  .fan-picker .ticks span { position: absolute; top: 0; width: 3px; height: 6px; border-radius: 2px; transform: translateX(-50%); background: var(--secondary-text-color); opacity: .6; }
+  /* Fan row: fan button | option toggles. Plain buttons on the card, no track behind them. */
+  .fan-row { flex: none; height: var(--cdc-row-height); display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .fan-row ha-control-button { height: calc(100% - 2 * var(--cdc-inset)); --control-button-background-opacity: 0; --control-button-border-radius: calc(var(--cdc-radius) - var(--cdc-inset)); --control-button-padding: 0; --mdc-icon-size: 20px; }
+  .fan-row ha-control-button::part(button) { transition: color .3s ease; }
+  .fan-button { flex: 1 0 auto; max-width: 100%; min-width: 0; width: auto; }
+  .fan-row:not(.split) .fan-button { flex: 1; }
+  .fan-button .label { display: inline-flex; align-items: center; justify-content: center; gap: 2px; max-width: 100%; box-sizing: border-box; padding: 0 6px 0 10px; font-size: 14px; font-weight: 500; }
+  .fan-button .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fan-button .chevron { flex: none; --mdc-icon-size: 18px; color: var(--secondary-text-color); transition: transform .35s var(--cdc-ease); }
+  .fan-button.open .chevron { transform: rotate(180deg); }
+  .divider { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--divider-color, rgba(127, 127, 127, .3)); }
+  .fan-row:not(.split) .divider { display: none; }
+  .options { flex: 0 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .options ha-control-button { flex: 0 1 auto; width: calc(var(--cdc-row-height) - 2 * var(--cdc-inset)); min-width: 24px; --control-button-icon-color: var(--secondary-text-color); transition: --control-button-background-opacity .3s; }
+  .options ha-control-button.on { --control-button-background-color: var(--cdc-option-color); --control-button-background-opacity: .2; --control-button-icon-color: var(--cdc-option-color); }
+  .options .text { font-size: 12px; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @container (max-width: 190px) {
+    .fan-button .label { font-size: 13px; padding: 0 4px 0 6px; }
+    .fan-row.split .chevron { display: none; }
+    .fan-row.split .fan-button .label { padding: 0 6px; }
+    .fan-row, .options { gap: 2px; }
+    .divider { margin: 0 2px; }
+    .fan-picker .status ha-svg-icon { display: none; }
+    .fan-picker .status, .fan-picker .shortcuts { font-size: 12px; }
+  }
+
+  /* Mode row and the picker's buttons: HA's select control at the row height. */
+  ha-control-select { flex: none; --control-select-thickness: var(--cdc-row-height); --control-select-border-radius: var(--cdc-radius); --control-select-padding: var(--cdc-inset); }
+
+  /* Fan picker: takes the dial's place (the dial fades back, the picker rises in). */
+  .fan-picker { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 12px;
+                opacity: 0; visibility: hidden; transform: translateY(12px);
+                transition: opacity .2s ease, transform .4s var(--cdc-ease), visibility 0s linear .4s; }
+  .fan-picker.open { opacity: 1; visibility: visible; transform: none; transition: opacity .3s ease .08s, transform .4s var(--cdc-ease) .08s, visibility 0s; }
+  .dial.picker-open { opacity: 0; transform: scale(.94); pointer-events: none; }
+  .fan-picker .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 32px; padding-inline-start: 4px; }
+  .fan-picker .status { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 500; color: var(--primary-text-color); --mdc-icon-size: 20px; }
+  .fan-picker .status ha-svg-icon { flex: none; color: var(--secondary-text-color); }
+  .fan-picker .status .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fan-picker .close { flex: none; width: 32px; height: 32px; --control-button-background-opacity: 0; --control-button-padding: 0; --control-button-icon-color: var(--secondary-text-color); --mdc-icon-size: 20px; }
+  .fan-picker .speed { flex: none; --control-slider-thickness: var(--cdc-row-height); --control-slider-border-radius: var(--cdc-radius); --control-slider-color: var(--cdc-option-color); }
+  .fan-picker .shortcuts { --control-select-color: var(--cdc-option-color); }
+  /* One mark per speed, drawn inside the slider's track where its handle stops:
+     handle centre = margin + half handle + travel * position (HA: margin = thickness / 8, handle 4px). */
+  .ticks { --m: calc(var(--cdc-row-height) / 8); }
+  .ticks span { position: absolute; top: 36%; height: 28%; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--primary-text-color); opacity: .22;
+                left: calc(var(--m) + 2px + (100% - 2 * var(--m) - 4px) * var(--at)); }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before { transition: none !important; animation: none !important; }
   }
-
-  .mode-row { flex: none; display: flex; gap: 8px; height: var(--cdc-row-height); }
-  .mode-row > * { min-width: 0; }
-  .mode-row [hidden] { display: none; }
-
-  ha-control-select { --control-select-thickness: var(--cdc-row-height); --control-select-border-radius: var(--cdc-radius); --control-select-padding: var(--cdc-pad); }
-
-  /* A joined set of buttons drawn like HA's select control: one rounded track, buttons inside. */
-  .joined { position: relative; display: flex; gap: var(--cdc-pad); padding: var(--cdc-pad); box-sizing: border-box; height: var(--cdc-row-height); border-radius: var(--cdc-radius); }
-  .joined::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--control-select-background, var(--disabled-color)); opacity: var(--control-select-background-opacity, .2); pointer-events: none; }
-  .joined ha-control-button { flex: 1; width: auto; height: 100%; min-width: 0; --control-button-background-opacity: 0; --control-button-border-radius: calc(var(--cdc-radius) - var(--cdc-pad)); --control-button-padding: 0; }
-  .joined ha-control-button.on { --control-button-background-color: var(--cdc-option-color); --control-button-background-opacity: 1; --control-button-icon-color: var(--white-color, #fff); }
-  .joined .text { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 `;
 
 // src/nodes/load-ha-elements.js
@@ -631,7 +643,6 @@ var NEEDED = [
   "ha-control-select",
   "ha-control-slider",
   "ha-control-button",
-  "ha-control-button-group",
   "ha-svg-icon"
 ];
 var loading = null;
@@ -810,6 +821,11 @@ function detectGesture(element, onGesture) {
 }
 
 // src/nodes/render/render-dial.js
+var render_dial_exports = {};
+__export(render_dial_exports, {
+  create: () => create,
+  update: () => update
+});
 function create(handlers) {
   const el = document.createElement("ha-control-circular-slider");
   el.className = "dial-slider";
@@ -840,96 +856,49 @@ function update(el, view) {
 }
 
 // src/nodes/render/render-centre.js
-var icon = (path) => {
-  const i = document.createElement("ha-svg-icon");
-  i.path = path;
-  return i;
-};
+var render_centre_exports = {};
+__export(render_centre_exports, {
+  create: () => create2,
+  update: () => update2
+});
 function create2() {
   const el = document.createElement("div");
   el.className = "centre";
-  el.innerHTML = `<div class="name"></div><div class="word"></div><div class="target"><span class="value"></span><span class="unit"></span></div><div class="line"><span class="temp"></span><span class="hum"></span></div>`;
-  el.querySelector(".temp").append(icon(ICONS.thermometer), document.createElement("span"));
-  el.querySelector(".hum").append(icon(ICONS.water), document.createElement("span"));
+  el.innerHTML = `<div class="name"></div><div class="word"></div><div class="faces"></div>`;
   return el;
 }
 function update2(el, view) {
-  const r2 = view.readout;
-  if (!r2) return;
-  el.querySelector(".name").textContent = r2.name;
+  const r = view.readout;
+  if (!r) return;
+  el.querySelector(".name").textContent = r.name;
   const word = el.querySelector(".word");
-  word.textContent = r2.word;
+  word.textContent = r.word;
   word.style.color = view.running ? view.tone : "";
-  el.querySelector(".target .value").textContent = r2.targetText;
-  el.querySelector(".target .unit").textContent = r2.unit;
-  const temp = el.querySelector(".temp");
-  temp.hidden = r2.current == null;
-  temp.lastChild.textContent = r2.current == null ? "" : `${r2.current}\xB0`;
-  const hum = el.querySelector(".hum");
-  hum.hidden = r2.humidity == null;
-  hum.lastChild.textContent = r2.humidity == null ? "" : `${Math.round(r2.humidity)}%`;
 }
 
-// src/nodes/bars-path.js
-var LEFT = 3;
-var WIDTH = 18;
-var BASE = 21;
-var MIN_H = 5;
-var MAX_H = 18;
-var LINE = 1.4;
-var r = (v) => Math.round(v * 100) / 100;
-var rect = (x, y, w, h) => `M${r(x)} ${r(y)}h${r(w)}v${r(h)}h${r(-w)}Z`;
-var hole = (x, y, w, h) => `M${r(x)} ${r(y)}v${r(h)}h${r(w)}v${r(-h)}Z`;
-function barsPath(lit, count) {
-  const n = Math.max(1, count);
-  const gap = n > 6 ? 1 : 2;
-  const w = (WIDTH - gap * (n - 1)) / n;
-  let d = "";
-  for (let i = 0; i < n; i++) {
-    const h = n === 1 ? MAX_H : MIN_H + i * (MAX_H - MIN_H) / (n - 1);
-    const x = LEFT + i * (w + gap);
-    const y = BASE - h;
-    if (i < lit) d += rect(x, y, w, h);
-    else if (w >= 3.5) d += rect(x, y, w, h) + hole(x + LINE, y + LINE, w - 2 * LINE, h - 2 * LINE);
-    else d += rect(x, BASE - 2, w, 2);
-  }
-  return d;
-}
+// src/nodes/render/render-target-face.js
+var render_target_face_exports = {};
+__export(render_target_face_exports, {
+  create: () => create3,
+  update: () => update3
+});
 
-// src/nodes/render/render-chip.js
-function create3(handlers) {
-  const el = document.createElement("ha-control-button");
-  el.className = "chip";
-  el.dataset.control = "chip";
-  el.innerHTML = `<span class="auto">A</span><span class="name"></span>`;
-  const bars = document.createElement("ha-svg-icon");
-  bars.className = "bars";
-  el.append(bars);
-  el.addEventListener("click", (e) => {
-    e.stopPropagation();
-    handlers.toggleStrip();
-  });
+// src/nodes/render/line-item.js
+function lineItem(className, iconPath) {
+  const el = document.createElement("span");
+  el.className = `item ${className}`;
+  const icon = document.createElement("ha-svg-icon");
+  icon.path = iconPath;
+  el.append(icon, document.createElement("span"));
   return el;
 }
-function update3(el, view) {
-  const lv = view.levels;
-  el.hidden = !lv || view.mode === "off";
-  if (el.hidden) return;
-  const speeds = lv.items.filter((l) => !l.auto);
-  const cur = lv.currentItem;
-  const auto = Boolean(cur && cur.auto);
-  const lit = auto ? speeds.length : cur ? speeds.indexOf(cur) + 1 : 0;
-  el.classList.toggle("is-auto", auto);
-  el.classList.toggle("is-off", !view.fanOn || !cur);
-  el.classList.toggle("show-names", view.levelDisplay === "names");
-  el.querySelector(".auto").hidden = !auto || view.levelDisplay === "names";
-  el.querySelector(".name").textContent = cur ? cur.name : "Off";
-  el.querySelector(".bars").path = barsPath(lit, Math.max(1, speeds.length));
-  el.label = cur ? `Fan ${cur.name}` : "Fan off";
+function setLineItem(el, text) {
+  el.hidden = text == null;
+  el.lastChild.textContent = text ?? "";
 }
 
-// src/nodes/render/render-stepper.js
-function button(path, label, onPress) {
+// src/nodes/render/render-target-face.js
+function stepButton(path, label, onPress) {
   const b = document.createElement("ha-control-button");
   b.className = "step";
   b.label = label;
@@ -943,68 +912,85 @@ function button(path, label, onPress) {
   });
   return b;
 }
-function create4(handlers) {
+function create3(handlers) {
   const el = document.createElement("div");
-  el.className = "target-row";
-  const slot = document.createElement("div");
-  slot.className = "target-slot";
-  el.append(button(ICONS.minus, "Lower target", () => handlers.nudge(-1)), slot, button(ICONS.plus, "Raise target", () => handlers.nudge(1)));
+  el.className = "face face-controls";
+  el.innerHTML = `<div class="big-row"><div class="number target"><span class="value"></span><span class="unit"></span></div></div><div class="line"></div>`;
+  const row = el.querySelector(".big-row");
+  row.prepend(stepButton(ICONS.minus, "Lower target", () => handlers.nudge(-1)));
+  row.append(stepButton(ICONS.plus, "Raise target", () => handlers.nudge(1)));
+  el.querySelector(".line").append(lineItem("temp", ICONS.thermometer), lineItem("hum", ICONS.water));
+  return el;
+}
+function update3(el, view) {
+  const r = view.readout;
+  if (!r) return;
+  el.querySelector(".target .value").textContent = r.targetText;
+  el.querySelector(".target .unit").textContent = r.unit;
+  setLineItem(el.querySelector(".temp"), r.current == null ? null : `${r.current}\xB0`);
+  setLineItem(el.querySelector(".hum"), r.humidity == null ? null : `${Math.round(r.humidity)}%`);
+  for (const b of el.querySelectorAll(".step")) b.disabled = view.dial.disabled || view.face !== "controls";
+}
+
+// src/nodes/render/render-readings-face.js
+var render_readings_face_exports = {};
+__export(render_readings_face_exports, {
+  create: () => create4,
+  update: () => update4
+});
+function create4() {
+  const el = document.createElement("div");
+  el.className = "face face-readings";
+  el.innerHTML = `<div class="big-row"><div class="number big"><span class="value"></span><span class="unit"></span></div></div><div class="line"></div>`;
+  el.querySelector(".line").append(lineItem("hum", ICONS.water));
   return el;
 }
 function update4(el, view) {
-  for (const b of el.querySelectorAll("ha-control-button")) b.disabled = view.dial.disabled;
+  const r = view.readout;
+  if (!r) return;
+  const humidity = r.humidity == null ? null : `${Math.round(r.humidity)}`;
+  const big = r.current != null ? { value: String(r.current), unit: "\xB0" } : humidity != null ? { value: humidity, unit: "%" } : null;
+  el.querySelector(".big").hidden = !big;
+  el.querySelector(".big .value").textContent = big ? big.value : "";
+  el.querySelector(".big .unit").textContent = big ? big.unit : "";
+  setLineItem(el.querySelector(".hum"), r.current != null && humidity != null ? `${humidity}%` : null);
 }
 
-// src/nodes/render/render-strip.js
-var MAX_BAR_CELLS = 5;
+// src/nodes/render/render-fan-button.js
+var render_fan_button_exports = {};
+__export(render_fan_button_exports, {
+  create: () => create5,
+  update: () => update5
+});
 function create5(handlers) {
-  const el = document.createElement("ha-control-select");
-  el.className = "strip";
-  el.dataset.control = "strip";
-  el.addEventListener("value-changed", (e) => {
+  const el = document.createElement("ha-control-button");
+  el.className = "fan-button";
+  el.dataset.control = "fan-button";
+  el.innerHTML = `<span class="label"><span class="text"></span></span>`;
+  const chevron = document.createElement("ha-svg-icon");
+  chevron.className = "chevron";
+  chevron.path = ICONS.chevronDown;
+  el.querySelector(".label").append(chevron);
+  el.addEventListener("click", (e) => {
     e.stopPropagation();
-    handlers.pickLevel(e.detail.value);
+    handlers.togglePicker();
   });
   return el;
 }
 function update5(el, view) {
-  const lv = view.levels;
-  if (!lv) return;
-  const speeds = lv.items.filter((l) => !l.auto);
-  const names = view.levelDisplay === "names" || speeds.length > MAX_BAR_CELLS;
-  el.options = lv.items.map((l) => {
-    if (l.auto) return { value: l.key, label: view.levelDisplay === "names" ? l.name : "A", ariaLabel: l.name };
-    if (names) return { value: l.key, label: l.name };
-    return { value: l.key, path: barsPath(speeds.indexOf(l) + 1, speeds.length), ariaLabel: l.name };
-  });
-  el.value = view.fanOn ? lv.current ?? void 0 : void 0;
-  el.style.setProperty("--control-select-color", "var(--cdc-option-color)");
+  el.hidden = !view.levels;
+  if (el.hidden) return;
+  el.querySelector(".text").textContent = view.fanLabel;
+  el.label = view.fanLabel;
+  el.disabled = view.dial.disabled;
 }
 
-// src/nodes/render/render-mode-row.js
-function create6(handlers) {
-  const el = document.createElement("div");
-  el.className = "mode-row";
-  const modes = document.createElement("ha-control-select");
-  modes.className = "modes";
-  modes.dataset.control = "modes";
-  modes.setAttribute("hide-option-label", "");
-  modes.addEventListener("value-changed", (e) => {
-    e.stopPropagation();
-    handlers.setMode(e.detail.value);
-  });
-  const options = document.createElement("div");
-  options.className = "joined options";
-  options.dataset.control = "options";
-  options.addEventListener("click", (e) => {
-    const b = e.target.closest("ha-control-button");
-    if (!b) return;
-    e.stopPropagation();
-    handlers.toggleOption(b.dataset.key);
-  });
-  el.append(modes, options);
-  return el;
-}
+// src/nodes/render/render-options.js
+var render_options_exports = {};
+__export(render_options_exports, {
+  create: () => create6,
+  update: () => update6
+});
 function optionButton(option) {
   const b = document.createElement("ha-control-button");
   b.dataset.key = option.key;
@@ -1023,104 +1009,123 @@ function optionButton(option) {
   }
   return b;
 }
+function create6(handlers) {
+  const el = document.createElement("div");
+  el.className = "options";
+  el.dataset.control = "options";
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("ha-control-button");
+    if (!b) return;
+    e.stopPropagation();
+    handlers.toggleOption(b.dataset.key);
+  });
+  return el;
+}
 function update6(el, view) {
-  const modes = el.querySelector(".modes");
-  modes.options = view.modes.map((m) => ({ value: m.value, label: m.label, path: m.path }));
-  modes.value = view.mode ?? void 0;
-  modes.disabled = view.dial.disabled;
-  modes.style.setProperty("--control-select-color", view.tone);
-  modes.style.flex = String(Math.max(1, view.modes.length));
-  modes.hidden = view.modes.length === 0;
-  const options = el.querySelector(".options");
   const keys = view.options.map((o) => o.key).join("|");
-  if (options.dataset.keys !== keys) {
-    options.replaceChildren(...view.options.map(optionButton));
-    options.dataset.keys = keys;
+  if (el.dataset.keys !== keys) {
+    el.replaceChildren(...view.options.map(optionButton));
+    el.dataset.keys = keys;
   }
-  for (const b of options.children) {
+  for (const b of el.children) {
     const opt = view.options.find((o) => o.key === b.dataset.key);
     b.classList.toggle("on", Boolean(opt && opt.on));
     b.disabled = view.dial.disabled;
   }
-  options.style.flex = String(Math.max(1, view.options.length));
-  options.hidden = view.options.length === 0;
+  el.hidden = view.options.length === 0;
+}
+
+// src/nodes/render/render-mode-row.js
+var render_mode_row_exports = {};
+__export(render_mode_row_exports, {
+  create: () => create7,
+  update: () => update7
+});
+function create7(handlers) {
+  const el = document.createElement("ha-control-select");
+  el.className = "mode-row";
+  el.dataset.control = "modes";
+  el.setAttribute("hide-option-label", "");
+  el.addEventListener("value-changed", (e) => {
+    e.stopPropagation();
+    handlers.setMode(e.detail.value);
+  });
+  return el;
+}
+function update7(el, view) {
+  el.options = view.modes.map((m) => ({ value: m.value, label: m.label, path: m.path }));
+  el.value = view.mode ?? void 0;
+  el.disabled = view.dial.disabled;
+  el.style.setProperty("--control-select-color", view.tone);
+  el.hidden = view.modes.length === 0;
 }
 
 // src/nodes/render/render-glow.js
-function create7() {
+var render_glow_exports = {};
+__export(render_glow_exports, {
+  create: () => create8,
+  update: () => update8
+});
+function create8() {
   const el = document.createElement("div");
   el.className = "glow";
   return el;
 }
-function update7(el, view) {
+function update8(el, view) {
   el.classList.toggle("on", Boolean(view.running) && view.glow !== false);
   el.style.setProperty("--cdc-glow", view.tone);
 }
 
-// src/nodes/render/render-readings.js
-function create8() {
-  const el = document.createElement("div");
-  el.className = "readings";
-  el.innerHTML = `<div class="name"></div><div class="word"></div><div class="big"><span class="value"></span><span class="unit">\xB0</span></div><div class="hum"><span></span></div>`;
-  const drop = document.createElement("ha-svg-icon");
-  drop.path = ICONS.water;
-  el.querySelector(".hum").prepend(drop);
-  return el;
-}
-function update8(el, view) {
-  const r2 = view.readout;
-  if (!r2) return;
-  el.querySelector(".name").textContent = r2.name;
-  const word = el.querySelector(".word");
-  word.textContent = r2.word;
-  word.style.color = view.running ? view.tone : "";
-  el.querySelector(".big").hidden = r2.current == null;
-  el.querySelector(".big .value").textContent = r2.current == null ? "" : String(r2.current);
-  const hum = el.querySelector(".hum");
-  hum.hidden = r2.humidity == null;
-  hum.lastChild.textContent = r2.humidity == null ? "" : `${Math.round(r2.humidity)}%`;
-}
-
 // src/nodes/render/render-fan-picker.js
+var render_fan_picker_exports = {};
+__export(render_fan_picker_exports, {
+  create: () => create9,
+  update: () => update9
+});
 var speedsOf = (view) => view.levels.items.filter((l) => !l.auto);
 var isNumber = (s) => /^\d+$/.test(String(s));
 function statusText(view, previewIndex) {
   const speeds = speedsOf(view);
   const cur = previewIndex != null ? speeds[previewIndex - 1] : view.levels.currentItem;
-  if (!view.fanOn || !cur) return "Off";
+  if (previewIndex == null && (!view.fanOn || !cur)) return "Fan off";
+  if (!cur) return "";
   if (cur.auto) return "Auto";
-  const i = speeds.indexOf(cur) + 1;
-  return isNumber(cur.name) ? `Speed ${i} of ${speeds.length}` : cur.name;
+  return isNumber(cur.name) ? `Speed ${speeds.indexOf(cur) + 1} of ${speeds.length}` : cur.name;
+}
+function closeButton(handlers) {
+  const b = document.createElement("ha-control-button");
+  b.className = "close";
+  b.label = "Close";
+  const x = document.createElement("ha-svg-icon");
+  x.path = ICONS.close;
+  b.append(x);
+  b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    handlers.closePicker();
+  });
+  return b;
 }
 function create9(handlers) {
   const el = document.createElement("div");
   el.className = "fan-picker";
   el.dataset.control = "fan-picker";
-  el.innerHTML = `<div class="head"><span class="title"></span></div><div class="status"><span></span></div><div class="slider-wrap"><div class="ticks"></div></div>`;
+  el.innerHTML = `<div class="head"><span class="status"><span class="text"></span></span></div>`;
   const fan = document.createElement("ha-svg-icon");
   fan.path = MODE_ICONS.fan_only;
   el.querySelector(".status").prepend(fan);
-  const close = document.createElement("ha-control-button");
-  close.className = "close";
-  close.label = "Close";
-  const x = document.createElement("ha-svg-icon");
-  x.path = ICONS.close;
-  close.append(x);
-  close.addEventListener("click", (e) => {
-    e.stopPropagation();
-    handlers.closePicker();
-  });
-  el.querySelector(".head").append(close);
+  el.querySelector(".head").append(closeButton(handlers));
   const slider = document.createElement("ha-control-slider");
   slider.className = "speed";
   slider.min = 1;
   slider.step = 1;
-  slider.setAttribute("tooltip-mode", "never");
+  slider.showHandle = true;
+  slider.tooltipMode = "never";
+  slider.innerHTML = `<div slot="background" class="ticks"></div>`;
   slider.addEventListener("slider-moved", (e) => {
     e.stopPropagation();
     handlers.touchPicker();
     el._preview = e.detail?.value ?? null;
-    el.querySelector(".status span").textContent = statusText(el._view, el._preview);
+    el.querySelector(".status .text").textContent = statusText(el._view, el._preview);
   });
   slider.addEventListener("value-changed", (e) => {
     e.stopPropagation();
@@ -1128,47 +1133,45 @@ function create9(handlers) {
     const level = speedsOf(el._view)[e.detail.value - 1];
     if (level) handlers.pickLevel(level.key, { close: false });
   });
-  el.querySelector(".slider-wrap").prepend(slider);
   const select = document.createElement("ha-control-select");
   select.className = "shortcuts";
   select.addEventListener("value-changed", (e) => {
     e.stopPropagation();
     handlers.pickLevel(e.detail.value, { close: true });
   });
-  el.append(select);
+  el.append(slider, select);
   return el;
+}
+function drawTicks(ticks, count) {
+  if (ticks.dataset.count === String(count)) return;
+  ticks.replaceChildren(...Array.from({ length: count }, (_, i) => {
+    const t = document.createElement("span");
+    t.style.setProperty("--at", String(count > 1 ? i / (count - 1) : 0.5));
+    return t;
+  }));
+  ticks.dataset.count = String(count);
 }
 function update9(el, view) {
   el._view = view;
   if (!view.levels) return;
   const speeds = speedsOf(view);
-  el.querySelector(".title").textContent = view.readout?.name || "";
-  if (el._preview == null) el.querySelector(".status span").textContent = statusText(view, null);
-  const slider = el.querySelector(".speed");
-  slider.max = Math.max(2, speeds.length);
   const cur = view.levels.currentItem;
+  if (el._preview == null) el.querySelector(".status .text").textContent = statusText(view, null);
+  const slider = el.querySelector(".speed");
+  slider.hidden = view.picker !== "slider";
+  slider.max = Math.max(2, speeds.length);
   slider.value = view.fanOn && cur && !cur.auto ? speeds.indexOf(cur) + 1 : void 0;
   slider.label = "Fan speed";
-  const ticks = el.querySelector(".ticks");
-  const marks = view.shortcuts.map((s) => speeds.findIndex((l) => l.key === s.key)).filter((i) => i >= 0);
-  const sig = marks.join(",") + "/" + speeds.length;
-  if (ticks.dataset.sig !== sig) {
-    ticks.replaceChildren(...marks.map((i) => {
-      const t = document.createElement("span");
-      t.style.left = `${speeds.length > 1 ? i / (speeds.length - 1) * 100 : 50}%`;
-      return t;
-    }));
-    ticks.dataset.sig = sig;
-  }
+  slider.disabled = view.dial.disabled;
+  drawTicks(slider.querySelector(".ticks"), speeds.length);
   const auto = view.levels.items.find((l) => l.auto);
+  const picks = view.picker === "slider" ? view.shortcuts.map((s) => ({ value: s.key, label: s.name })) : speeds.map((l) => ({ value: l.key, label: l.name }));
+  const options = [...auto ? [{ value: auto.key, label: auto.name }] : [], ...picks];
   const select = el.querySelector(".shortcuts");
-  const options = [
-    ...auto ? [{ value: auto.key, label: "Auto" }] : [],
-    ...view.shortcuts.map((s) => ({ value: s.key, label: s.name }))
-  ];
   select.options = options;
-  const exact = view.fanOn && cur && options.some((o) => o.value === cur.key);
-  select.value = exact ? cur.key : void 0;
+  select.hidden = options.length === 0;
+  select.disabled = view.dial.disabled;
+  select.value = view.fanOn && cur && options.some((o) => o.value === cur.key) ? cur.key : void 0;
 }
 
 // src/nodes/editor/editor-tidy.js
@@ -1179,7 +1182,7 @@ var LISTS = {
   levels: (found) => found.levels ? found.levels.levels.map((l) => l.key) : []
 };
 function fillDefaults(config, found) {
-  const data = { level_display: "bars", ...config };
+  const data = { ...config };
   for (const [key, all] of Object.entries(LISTS)) if (!Array.isArray(data[key])) data[key] = all(found);
   (config.shortcuts || []).slice(0, SHORTCUT_SLOTS.length).forEach((s, i) => {
     data[`shortcut_${i + 1}_name`] = s.name;
@@ -1210,7 +1213,7 @@ function tidy(data, found) {
   }
   if (shortcuts.length) out.shortcuts = shortcuts;
   else delete out.shortcuts;
-  if (out.level_display === "bars") delete out.level_display;
+  delete out.level_display;
   for (const key of Object.keys(out)) if (out[key] === "" || out[key] == null) delete out[key];
   return out;
 }
@@ -1227,7 +1230,6 @@ var LABELS = {
   modes: "Mode buttons to show",
   options: "Option buttons to show",
   levels: "Fan levels to show",
-  level_display: "Show fan levels as",
   shortcut_1_name: "Shortcut 1 name",
   shortcut_1_level: "Shortcut 1 speed",
   shortcut_2_name: "Shortcut 2 name",
@@ -1243,10 +1245,7 @@ function buildSchema(found) {
   const show = [];
   if (found.modes.length) show.push({ name: "modes", selector: { select: { multiple: true, mode: "list", options: opts(found.modes, (m) => m.value, (m) => m.label) } } });
   if (found.options.length) show.push({ name: "options", selector: { select: { multiple: true, mode: "list", options: opts(found.options, (o) => o.key, (o) => o.label) } } });
-  if (levels.length) {
-    show.push({ name: "levels", selector: { select: { multiple: true, mode: "list", options: opts(levels, (l) => l.key, (l) => l.name) } } });
-    show.push({ name: "level_display", selector: { select: { mode: "dropdown", options: [{ value: "bars", label: "Signal bars" }, { value: "names", label: "Names" }] } } });
-  }
+  if (levels.length) show.push({ name: "levels", selector: { select: { multiple: true, mode: "list", options: opts(levels, (l) => l.key, (l) => l.name) } } });
   const schema = [
     { name: "entity", required: true, selector: { entity: { domain: "climate" } } },
     { name: "name", selector: { text: {} } },
@@ -1267,7 +1266,7 @@ function buildSchema(found) {
     });
   }
   const speeds = levels.filter((l) => !l.auto);
-  if (speeds.length > MAX_STRIP_SPEEDS) {
+  if (speeds.length > MAX_BUTTON_SPEEDS) {
     const levelOptions = opts(speeds, (l) => l.key, (l) => l.name);
     schema.push({ type: "expandable", flatten: true, title: "Fan slider shortcuts (blank = Low / Med / High)", schema: SHORTCUT_SLOTS.flatMap((n) => [
       { type: "grid", name: "", schema: [
@@ -1319,9 +1318,10 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.1.0";
-var CLOSE_MS = { strip: 4e3, slider: 8e3 };
+var VERSION = "0.2.0";
+var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
+var PARTS = { glow: render_glow_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports };
 var ClimateDialCard = class extends HTMLElement {
   static getConfigElement() {
     return document.createElement("climate-dial-card-editor");
@@ -1362,7 +1362,7 @@ var ClimateDialCard = class extends HTMLElement {
       preview: (value) => this._target.preview(value),
       commit: (value) => this._target.commit(this._hass, this._view.facts, value),
       nudge: (steps) => this._target.nudge(this._hass, this._view.facts, steps),
-      toggleStrip: () => this._setPicker(!this._pickerOpen),
+      togglePicker: () => this._setPicker(!this._pickerOpen),
       closePicker: () => this._setPicker(false),
       touchPicker: () => this._armPickerClose(),
       pickLevel: (key, { close = true } = {}) => {
@@ -1387,39 +1387,26 @@ var ClimateDialCard = class extends HTMLElement {
   _armPickerClose() {
     clearTimeout(this._pickerTimer);
     if (!this._pickerOpen) return;
-    const ms = CLOSE_MS[this._view?.picker] || CLOSE_MS.strip;
-    this._pickerTimer = setTimeout(() => this._setPicker(false), ms);
+    this._pickerTimer = setTimeout(() => this._setPicker(false), PICKER_CLOSE_MS);
   }
+  /** Builds the card once: ha-card > glow + body > dial area (dial, centre, picker) / fan row / mode row. */
   _build() {
     const root = this.shadowRoot || this.attachShadow({ mode: "open" });
-    root.innerHTML = `<style>${STYLES}</style><ha-card><div class="body"><div class="dial-area"><div class="dial"><div class="bottom"></div></div></div></div></ha-card>`;
-    const card = root.querySelector("ha-card");
+    root.innerHTML = `<style>${STYLES}</style><ha-card><div class="body"><div class="dial-area"><div class="dial"></div></div><div class="fan-row"><div class="divider"></div></div></div></ha-card>`;
     const h = this._handlers;
-    this._parts = {
-      glow: create7(),
-      dial: create(h),
-      centre: create2(),
-      chip: create3(h),
-      stepper: create4(h),
-      strip: create5(h),
-      modeRow: create6(h),
-      readings: create8(),
-      fanPicker: create9(h)
-    };
-    const p = this._parts;
-    const dialBox = root.querySelector(".dial");
-    dialBox.prepend(p.dial, p.centre, p.readings);
+    const p = Object.fromEntries(Object.entries(PARTS).map(([name, part]) => [name, part.create(h)]));
+    this._parts = p;
+    this._card = root.querySelector("ha-card");
+    this._dialBox = root.querySelector(".dial");
+    this._fanRow = root.querySelector(".fan-row");
+    this._dialBox.append(p.dial, p.centre);
+    p.centre.querySelector(".faces").append(p.targetFace, p.readingsFace);
     root.querySelector(".dial-area").append(p.fanPicker);
-    this._dialBox = dialBox;
-    const target = p.centre.querySelector(".target");
-    target.replaceWith(p.stepper);
-    p.stepper.querySelector(".target-slot").append(target);
-    this._bottom = root.querySelector(".bottom");
-    this._bottom.append(p.chip, p.strip);
+    this._fanRow.prepend(p.fanButton);
+    this._fanRow.append(p.options);
     root.querySelector(".body").append(p.modeRow);
-    card.prepend(p.glow);
-    detectGesture(card, (gesture) => runCardAction(this, this._config, gesture));
-    this._card = card;
+    this._card.prepend(p.glow);
+    detectGesture(this._card, (gesture) => runCardAction(this, this._config, gesture));
   }
   _render() {
     if (!this._hass || !this._config || !this._ready) return;
@@ -1431,29 +1418,20 @@ var ClimateDialCard = class extends HTMLElement {
       this._parts.centre.querySelector(".name").textContent = `Not found: ${this._config.entity}`;
       return;
     }
-    update7(this._parts.glow, v);
-    update(this._parts.dial, v);
-    update2(this._parts.centre, v);
-    update3(this._parts.chip, v);
-    update4(this._parts.stepper, v);
-    update5(this._parts.strip, v);
-    update6(this._parts.modeRow, v);
-    update8(this._parts.readings, v);
-    update9(this._parts.fanPicker, v);
-    this._dialBox.classList.toggle("face-readings", v.face === "readings");
+    for (const [name, part] of Object.entries(PARTS)) part.update(this._parts[name], v);
     this._bumpTarget(v.readout?.targetText);
-    const open = this._pickerOpen && Boolean(v.levels);
-    const stripOpen = open && v.picker === "strip";
-    const sliderOpen = open && v.picker === "slider";
-    this._parts.chip.classList.toggle("strip-hidden", stripOpen);
-    this._parts.strip.hidden = !stripOpen;
-    this._parts.fanPicker.classList.toggle("open", sliderOpen);
-    this._dialBox.classList.toggle("picker-open", sliderOpen);
+    const pickerOpen = this._pickerOpen && Boolean(v.levels);
+    this._dialBox.dataset.face = v.face;
+    this._dialBox.classList.toggle("picker-open", pickerOpen);
+    this._parts.fanPicker.classList.toggle("open", pickerOpen);
+    this._parts.fanButton.classList.toggle("open", pickerOpen);
+    this._fanRow.hidden = !v.levels && v.options.length === 0;
+    this._fanRow.classList.toggle("split", Boolean(v.levels) && v.options.length > 0);
   }
 };
 ClimateDialCard.prototype._bumpTarget = function bumpTarget(text) {
   if (this._lastTarget !== void 0 && text !== this._lastTarget) {
-    const t = this._parts.stepper.querySelector(".target");
+    const t = this._parts.targetFace.querySelector(".target");
     t.classList.remove("bump");
     void t.offsetWidth;
     t.classList.add("bump");

@@ -15,7 +15,7 @@ const LISTS = {
 };
 
 export function fillDefaults(config, found) {
-  const data = { level_display: "bars", ...config };
+  const data = { ...config };
   for (const [key, all] of Object.entries(LISTS)) if (!Array.isArray(data[key])) data[key] = all(found);
   (config.shortcuts || []).slice(0, SHORTCUT_SLOTS.length).forEach((s, i) => {
     data[`shortcut_${i + 1}_name`] = s.name;
@@ -45,7 +45,7 @@ export function tidy(data, found) {
     delete out[`shortcut_${n}_level`];
   }
   if (shortcuts.length) out.shortcuts = shortcuts; else delete out.shortcuts;
-  if (out.level_display === "bars") delete out.level_display;
+  delete out.level_display; // retired setting: fan levels always show as words
   for (const key of Object.keys(out)) if (out[key] === "" || out[key] == null) delete out[key];
   return out;
 }

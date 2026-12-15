@@ -7,14 +7,13 @@ It is built from Home Assistant's own controls: the thermostat dial, the select 
 ## What it shows
 
 - **Dial:** HA's thermostat dial. Drag it to set the target. The arc takes the mode's colour, using the same theme variables as the stock thermostat card (`--state-climate-heat-color` and so on).
-- **Inside the dial:**
-  - the name
-  - what the device is doing (Heating, Cooling, Fan only, Off)
-  - the target
-  - room temperature and humidity
-- **Fan chip** (in the dial's open bottom): signal bars lit up to the current fan level. Auto shows an "A" with pale bars, and the chip is grey while the fan is off. Tap the chip to pick a level. The pick strip closes on a choice or after 4 seconds.
-- **− / +** either side of the target, inside the dial: one step per press. Presses are batched into one call.
-- **Bottom row:** mode buttons (Off, Fan, Cool, Heat …), plus option toggles beside them: swing, reverse, fan presets such as sleep, and climate presets such as eco.
+- **Inside the dial:** the name and what the device is doing (Heating, Cooling, Fan only, Off), then one of two faces:
+  - **Controls** (modes with a target): **−** target **+**, one step per press (presses are batched into one call), with room temperature and humidity underneath.
+  - **Readings** (off, fan only, dry): the room temperature big, humidity underneath. The dial fades out, since there is nothing to set.
+  - Switching between the two is animated. With "reduce motion" set on the device, it switches instantly.
+- **Fan row** (under the dial): a fan button that says the level in words ("Fan 5", "Fan Auto", "Fan Mid"), then the option toggles: swing, reverse, fan presets such as sleep, and climate presets such as eco. A lit option takes the option colour.
+- **Fan picker:** pressing the fan button swaps the dial for the picker. Up to 3 speeds are plain buttons. More speeds get HA's slider, one detent per speed, with Auto and three shortcuts (Low / Med / High) underneath. It closes on the ✕, on a button pick, or 8 seconds after the last touch.
+- **Mode row** (bottom): one button per mode (Off, Fan, Cool, Heat …).
 - **Glow:** a soft inner glow in the mode colour while the device runs.
 - **Gestures:** tap does nothing by default, so a stray tap never starts a heater. Double tap opens more-info and hold does nothing. Set `tap_action`, `hold_action` and `double_tap_action` to change them.
 
@@ -36,7 +35,7 @@ Marketplace (HACS): add this repository as a custom repository (type **Dashboard
 
 Manual: copy `dist/climate-dial-card.js` to `/config/www/` and add it as a dashboard resource (`/local/climate-dial-card.js`, JavaScript module).
 
-Needs Home Assistant 2025.1 or newer. The card uses HA's own frontend elements (`ha-control-circular-slider`, `ha-control-select`, `ha-control-button`). These are internal to HA, so a future frontend release could change them.
+Needs Home Assistant 2025.1 or newer. The card uses HA's own frontend elements (`ha-control-circular-slider`, `ha-control-select`, `ha-control-slider`, `ha-control-button`). These are internal to HA, so a future frontend release could change them.
 
 ## Configure
 
@@ -54,7 +53,10 @@ modes: [off, fan_only, heat]         # optional: which mode buttons, unset = all
 options: [swing, "fan_preset:sleep"] # optional: which option buttons, unset = all
 levels: [auto, "20", "50", "80", "100"]   # optional: which fan levels, unset = all
 level_names: { "20": Low, "50": Medium, "80": High, "100": Max }   # optional
-level_display: bars                  # bars | names
+shortcuts:                           # optional: the buttons under the fan slider
+  - { name: Quiet, level: "10" }
+  - { name: Normal, level: "50" }
+  - { name: Max, level: "100" }
 double_tap_action: { action: more-info }
 ```
 
@@ -70,14 +72,15 @@ Keys for `options`:
 - `fan_preset:<name>`
 - `preset:<name>`
 
-The speed strip shows bars for up to 5 speeds. With more, it shows names (numbers by default).
+Shortcuts apply to fans with more than 3 speeds. Left unset they are Low / Med / High: the device's own low, medium and high if it has them, otherwise a third, two thirds and all the way up the range (3, 7 and 10 of 10).
 
 ### Theme variables
 
 | Variable | Default | Used for |
 |---|---|---|
-| `--cdc-option-color` | `--state-active-color` | lit options, fan chip, speed strip |
-| `--cdc-row-height` | `--feature-height` (42px) | control rows |
+| `--cdc-option-color` | `--state-active-color` | lit options, fan slider, fan picker buttons |
+| `--cdc-row-height` | `--feature-height` (42px) | fan row and mode row |
+| `--cdc-radius` | `--feature-border-radius` (12px) | corners of the rows |
 | `--state-climate-*-color` | HA defaults | dial and mode colours |
 
 ## How the code is laid out
@@ -88,13 +91,14 @@ The card is a small pipeline of single-job files ("nodes"). Each file starts wit
 hass + config
    │
    ▼  1. READERS  (read-*.js)            entity states  → plain facts
-   │     read-climate, read-fan, read-power, read-humidity
+   │     read-climate, read-fan, read-power, read-humidity, read-temperature
    ▼  2. SOURCES  (modes/, levels/, options/)   facts → what the device offers
    │     each file: detect(facts) → items, each item knows its own service call
    ▼  3. PICKERS  (pick-*.js)            facts + settings → view
-   │     pick-mode, pick-tone, pick-items (filters + names), pick-readout
+   │     pick-mode, pick-tone, pick-items (filters + names), pick-readout, pick-face,
+   │     pick-shortcuts, pick-fan-label
    ▼  4. PARTS    (render/*.js)          view → HA elements (made once, updated after)
-   │     dial, centre, chip, stepper, strip, mode-row, glow
+   │     dial, centre, target-face, readings-face, fan-button, options, fan-picker, mode-row, glow
    ▼  5. ACTIONS  (act-*.js)             presses → service calls
          act-mode (rules across climate/fan/power), act-temperature (batched target), act-card (tap/hold/double tap)
 ```
@@ -107,12 +111,11 @@ hass + config
 | `src/nodes/modes/*.js` | mode buttons: the climate's own modes, and a Fan mode for devices with a separate fan |
 | `src/nodes/levels/*.js` | fan levels: from climate fan modes, or from a fan entity's speeds |
 | `src/nodes/options/*.js` | one file per kind of toggle: fan swing, climate swing, direction, fan presets, climate presets |
-| `src/nodes/pick-*.js` | current mode, colour, which items to show, the words in the dial |
+| `src/nodes/pick-*.js` | current mode, colour, which face, which items to show, shortcuts, the words in the dial and on the fan button |
 | `src/nodes/render/*.js` | draw and update one part of the card |
 | `src/nodes/act-*.js` | what presses do |
 | `src/nodes/editor/*.js` | the visual editor: schema from what the device offers, tidy config on save |
 | `src/nodes/load-ha-elements.js` | makes HA load its control elements before the card draws |
-| `src/nodes/bars-path.js` | draws the signal-bar icons |
 | `src/nodes/styles.js` | all CSS |
 
 To add a new kind of option, add one file to `src/nodes/options/` and list it in `pipeline.js`.
@@ -125,4 +128,13 @@ npm test        # readers, sources, pickers and actions against made-up devices
 npm run build   # bundles src/ into dist/climate-dial-card.js
 ```
 
-`test/harness/page.html` shows the card with rough stand-ins for HA's elements, for a layout check outside Home Assistant (serve the repo root and open it).
+### Checking how it looks
+
+The card is built from Home Assistant's own controls, so only a real HA frontend shows it the way a dashboard will. `test/harness/real-ha.cjs` borrows the frontend of a test Home Assistant, draws the built card in it with the made-up devices from `test/fixtures.js`, and saves a screenshot. Nothing is sent to that Home Assistant.
+
+```
+npm run build
+HA_URL=http://localhost:8123 HA_STATE=ha-state.json node test/harness/real-ha.cjs out.png
+```
+
+`HA_STATE` is a Playwright storage-state file from a signed-in session on the test instance. Needs `playwright` installed.

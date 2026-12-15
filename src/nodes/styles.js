@@ -1,11 +1,16 @@
 /**
- * styles: all the card's CSS in one place. Sizes inside the dial scale with the dial
- * (container query units), so the same card fits a wide kitchen slot and a narrow tablet one.
- * Colours come from HA's theme variables; the HA control elements keep their own
- * --control-* variables, so themes and card-mod can restyle them like any HA control.
+ * styles: all the card's CSS in one place.
+ * Layout, top to bottom: the dial area (dial with the words inside it; the fan picker takes its
+ * place when open), the fan row (fan button | option toggles), the mode row. Both rows are the
+ * same height (HA's feature height) and the same gap apart.
+ * Sizes inside the dial scale with the dial (container query units, clamped so text stays
+ * readable), so the same card fits a wide slot and a narrow one.
+ * Colours come from HA's theme variables; the HA control elements keep their own --control-*
+ * variables, so themes and card-mod can restyle them like any HA control.
  * Card variables you can override in a theme:
- *   --cdc-option-color  lit options, fan chip and speed strip (default: HA's active colour)
- *   --cdc-row-height    height of the control rows (default: HA's feature height, 42px)
+ *   --cdc-option-color  lit options, fan slider and fan buttons (default: HA's active colour)
+ *   --cdc-row-height    height of the fan row and mode row (default: HA's feature height, 42px)
+ *   --cdc-radius        corner radius of the rows (default: HA's feature radius, 12px)
  * Out: CSS string
  */
 export const STYLES = `
@@ -13,100 +18,103 @@ export const STYLES = `
     --cdc-option-color: var(--state-active-color, var(--amber-color, #ffc107));
     --cdc-row-height: var(--feature-height, 42px);
     --cdc-radius: var(--feature-border-radius, 12px);
-    --cdc-pad: 4px;
+    --cdc-gap: 8px;
+    --cdc-inset: 4px; /* same inset HA's select control gives its buttons */
+    --cdc-ease: cubic-bezier(.2, .8, .2, 1);
     display: block;
     height: 100%;
   }
   ha-card { height: 100%; box-sizing: border-box; overflow: hidden; position: relative; }
-  .body { position: relative; height: 100%; box-sizing: border-box; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-  .glow { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .4s; box-shadow: inset 0 0 32px -8px var(--cdc-glow); }
+  .body { position: relative; height: 100%; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: var(--cdc-gap); container-type: inline-size; }
+  [hidden] { display: none !important; }
+  .glow { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .5s ease, box-shadow .5s ease; box-shadow: inset 0 0 32px -8px var(--cdc-glow); }
   .glow.on { opacity: .8; }
 
-  .dial-area { flex: 1; min-height: 0; container-type: size; display: flex; justify-content: center; align-items: center; }
-  .dial { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; container-type: inline-size; }
-  .dial-slider { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* Dial area: the dial is the biggest that fits. Its ring is open at the bottom, so only the
+     top 87% of the square is drawn on; the square may hang 13% below the area, unseen. */
+  .dial-area { position: relative; flex: 1; min-height: 0; container-type: size; display: flex; justify-content: center; align-items: center; }
+  .dial { --cdc-dial: min(100cqw, 100cqh / .87); position: relative; flex: none; width: var(--cdc-dial); margin-bottom: calc(var(--cdc-dial) * -.13); aspect-ratio: 1; container-type: inline-size; transition: opacity .25s ease, transform .4s var(--cdc-ease); }
+  .dial-slider { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .35s ease, transform .5s var(--cdc-ease); }
 
-  .centre { position: absolute; left: 8%; right: 8%; top: 18%; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; color: var(--primary-text-color); }
-  .centre .name { max-width: 84%; font-size: 6.5cqw; line-height: 1.3; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .centre .word { font-size: 5.5cqw; line-height: 1.3; color: var(--secondary-text-color); }
-  .target-row { display: flex; align-items: center; justify-content: center; gap: 2cqw; margin: 1cqw 0; }
-  .target-row .step { pointer-events: auto; width: clamp(28px, 17cqw, 36px); height: clamp(28px, 17cqw, 36px); flex: none; --control-button-border-radius: 10px; --control-button-padding: 0; --mdc-icon-size: clamp(16px, 9cqw, 20px); }
-  .target-slot { min-width: 30cqw; }
-  .centre .target { font-size: 17cqw; line-height: 1.1; font-weight: 400; white-space: nowrap; }
-  .centre .target .unit { font-size: 6cqw; vertical-align: top; margin-left: .5cqw; }
-  .centre .line { display: flex; gap: 3cqw; font-size: 5.5cqw; line-height: 1.4; color: var(--secondary-text-color); --mdc-icon-size: 6cqw; }
-  .centre .line > span { display: inline-flex; align-items: center; gap: .5cqw; }
-  .centre .line [hidden] { display: none; }
+  /* Words inside the dial. Name and mode word stay put; the two faces share the slot below. */
+  .centre { position: absolute; inset: 17% 11% auto 11%; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; color: var(--primary-text-color); }
+  .centre .name { max-width: 82%; font-size: clamp(12px, 7cqw, 16px); line-height: 1.25; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .centre .word { font-size: clamp(11px, 5.8cqw, 13px); line-height: 1.25; color: var(--secondary-text-color); transition: color .4s ease; }
+  .faces { display: grid; justify-items: center; width: 100%; margin-top: 2cqw; }
+  .face { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 2cqw; }
+  .big-row { height: 20cqw; display: flex; align-items: center; justify-content: center; gap: 2cqw; }
+  .number { line-height: 1; font-weight: 400; white-space: nowrap; }
+  .number::before, .number .unit { font-size: .36em; vertical-align: top; line-height: 1.5; }
+  .number::before { content: "°"; visibility: hidden; } /* balances the unit so the digits sit dead centre */
+  .number.target { font-size: 17cqw; min-width: 27cqw; }
+  .number.big { font-size: 20cqw; }
+  .step { pointer-events: auto; flex: none; width: clamp(28px, 16cqw, 40px); height: clamp(28px, 16cqw, 40px); --control-button-border-radius: clamp(8px, 4.5cqw, 12px); --control-button-padding: 0; --mdc-icon-size: clamp(16px, 9cqw, 22px); }
+  .line { display: flex; justify-content: center; gap: 4cqw; min-height: 1.3em; font-size: clamp(11px, 5.8cqw, 13px); line-height: 1.3; color: var(--secondary-text-color); --mdc-icon-size: 1.2em; }
+  .line .item { display: inline-flex; align-items: center; gap: .15em; }
 
-  .chip { height: clamp(24px, 14cqw, 32px); width: auto; min-width: 34cqw; --control-button-padding: 0 10px; --control-button-border-radius: 10px;
-          --control-button-background-color: var(--cdc-option-color); --control-button-background-opacity: .18; --control-button-icon-color: var(--cdc-option-color); --mdc-icon-size: 18px; }
-  .chip[hidden], .chip.strip-hidden { display: none; }
-  .chip .auto { font-size: 11px; font-weight: 500; margin-inline-end: 4px; }
-  .chip .auto[hidden] { display: none; }
-  .chip.is-auto .bars { opacity: .5; }
-  .chip.is-off { --control-button-background-color: var(--disabled-color); --control-button-icon-color: var(--secondary-text-color); }
-  .chip .name { display: none; font-size: 12px; }
-  .chip.show-names .name { display: inline; }
-  .chip.show-names .bars { display: none; }
-
-  /* The dial's open bottom: the fan chip, or the speed strip while it is open. */
-  .bottom { position: absolute; left: 0; right: 0; bottom: 2%; height: min(var(--cdc-row-height), 20cqw); display: flex; align-items: center; justify-content: center; }
-  .bottom .strip { position: absolute; inset: 0; height: 100%; background: var(--ha-card-background, var(--card-background-color, #1c1c1c)); border-radius: var(--cdc-radius); }
-  .bottom [hidden] { display: none; }
-
-  /* Faces: "controls" (dial, − target +) and "readings" (room temperature + humidity, big).
-     Both stay in the page; switching cross-fades and scales so the change reads as one motion. */
-  .dial-slider, .centre { transition: opacity .3s ease, transform .45s cubic-bezier(.2, .8, .2, 1); }
-  .dial.face-readings .dial-slider { opacity: 0; transform: scale(.86); pointer-events: none; }
-  .dial.face-readings .centre { opacity: 0; transform: scale(.92); }
-  .dial.face-readings .centre * { pointer-events: none !important; }
-  .readings { position: absolute; inset: 6% 6% 24% 6%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-              pointer-events: none; opacity: 0; transform: scale(1.08); transition: opacity .3s ease .05s, transform .45s cubic-bezier(.2, .8, .2, 1); }
-  .dial.face-readings .readings { opacity: 1; transform: none; }
-  .readings .name { font-size: 6.5cqw; line-height: 1.3; font-weight: 500; color: var(--primary-text-color); }
-  .readings .word { font-size: 5.5cqw; line-height: 1.3; color: var(--secondary-text-color); transition: color .3s; }
-  .readings .big { font-size: 25cqw; line-height: 1.05; font-weight: 400; color: var(--primary-text-color); margin-top: 2cqw; }
-  .readings .big .unit { font-size: 9cqw; vertical-align: top; }
-  .readings .hum { display: inline-flex; align-items: center; gap: 1cqw; font-size: 9cqw; color: var(--secondary-text-color); --mdc-icon-size: 8cqw; }
-  .readings [hidden] { display: none; }
-  .centre .word { transition: color .3s; }
-  .chip { transition: opacity .25s, transform .3s cubic-bezier(.2, .8, .2, 1); }
+  /* Faces: "controls" (dial, − target +) and "readings" (room temperature, big). Both stay in
+     the page. On a switch the old face drops out quickly, then the new one settles in, while
+     the dial ring winds in or out. (A transition uses the timings of the state it is going to.) */
+  .face { transition: opacity .3s ease .12s, transform .5s var(--cdc-ease) .1s; }
+  .dial[data-face="controls"] .face-readings, .dial[data-face="readings"] .face-controls { opacity: 0; transition: opacity .14s ease, transform .3s ease; }
+  .dial[data-face="controls"] .face-readings { transform: scale(1.15); }
+  .dial[data-face="readings"] .face-controls { transform: scale(.8); }
+  .dial[data-face="readings"] .face-controls .step { pointer-events: none; }
+  .dial[data-face="readings"] .dial-slider { opacity: 0; transform: scale(.9) rotate(-24deg); pointer-events: none; }
 
   /* The target number gives a small nudge when it changes. */
-  @keyframes cdc-bump { from { transform: translateY(-4%); opacity: .55; } to { transform: none; opacity: 1; } }
-  .centre .target.bump { animation: cdc-bump .25s ease-out; }
+  @keyframes cdc-bump { from { transform: translateY(-6%); opacity: .5; } to { transform: none; opacity: 1; } }
+  .number.target.bump { animation: cdc-bump .25s ease-out; }
 
-  /* Fan picker (many speeds): slides up over the dial. */
-  .dial-area { position: relative; }
-  .fan-picker { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 8px;
-                background: var(--ha-card-background, var(--card-background-color, #1c1c1c)); border-radius: var(--cdc-radius);
-                opacity: 0; visibility: hidden; transform: translateY(10%); transition: opacity .25s ease, transform .35s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .35s; }
-  .fan-picker.open { opacity: 1; visibility: visible; transform: none; transition: opacity .25s ease, transform .35s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
-  .dial.picker-open { opacity: 0; transform: scale(.96); }
-  .dial { transition: opacity .25s ease, transform .35s cubic-bezier(.2, .8, .2, 1); }
-  .fan-picker .head { position: relative; display: flex; align-items: center; justify-content: center; min-height: 32px; }
-  .fan-picker .title { font-size: 14px; font-weight: 500; color: var(--primary-text-color); }
-  .fan-picker .close { position: absolute; right: 0; width: 32px; height: 32px; --control-button-background-opacity: 0; --control-button-padding: 0; --mdc-icon-size: 20px; }
-  .fan-picker .status { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; color: var(--primary-text-color); --mdc-icon-size: 20px; }
-  .fan-picker .status ha-svg-icon { color: var(--secondary-text-color); }
-  .fan-picker .speed { --control-slider-thickness: var(--cdc-row-height); --control-slider-border-radius: var(--cdc-radius); --control-slider-color: var(--cdc-option-color); }
-  .fan-picker .ticks { position: relative; height: 6px; margin: 4px 10px 0; }
-  .fan-picker .ticks span { position: absolute; top: 0; width: 3px; height: 6px; border-radius: 2px; transform: translateX(-50%); background: var(--secondary-text-color); opacity: .6; }
+  /* Fan row: fan button | option toggles. Plain buttons on the card, no track behind them. */
+  .fan-row { flex: none; height: var(--cdc-row-height); display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .fan-row ha-control-button { height: calc(100% - 2 * var(--cdc-inset)); --control-button-background-opacity: 0; --control-button-border-radius: calc(var(--cdc-radius) - var(--cdc-inset)); --control-button-padding: 0; --mdc-icon-size: 20px; }
+  .fan-row ha-control-button::part(button) { transition: color .3s ease; }
+  .fan-button { flex: 1 0 auto; max-width: 100%; min-width: 0; width: auto; }
+  .fan-row:not(.split) .fan-button { flex: 1; }
+  .fan-button .label { display: inline-flex; align-items: center; justify-content: center; gap: 2px; max-width: 100%; box-sizing: border-box; padding: 0 6px 0 10px; font-size: 14px; font-weight: 500; }
+  .fan-button .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fan-button .chevron { flex: none; --mdc-icon-size: 18px; color: var(--secondary-text-color); transition: transform .35s var(--cdc-ease); }
+  .fan-button.open .chevron { transform: rotate(180deg); }
+  .divider { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--divider-color, rgba(127, 127, 127, .3)); }
+  .fan-row:not(.split) .divider { display: none; }
+  .options { flex: 0 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .options ha-control-button { flex: 0 1 auto; width: calc(var(--cdc-row-height) - 2 * var(--cdc-inset)); min-width: 24px; --control-button-icon-color: var(--secondary-text-color); transition: --control-button-background-opacity .3s; }
+  .options ha-control-button.on { --control-button-background-color: var(--cdc-option-color); --control-button-background-opacity: .2; --control-button-icon-color: var(--cdc-option-color); }
+  .options .text { font-size: 12px; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @container (max-width: 190px) {
+    .fan-button .label { font-size: 13px; padding: 0 4px 0 6px; }
+    .fan-row.split .chevron { display: none; }
+    .fan-row.split .fan-button .label { padding: 0 6px; }
+    .fan-row, .options { gap: 2px; }
+    .divider { margin: 0 2px; }
+    .fan-picker .status ha-svg-icon { display: none; }
+    .fan-picker .status, .fan-picker .shortcuts { font-size: 12px; }
+  }
+
+  /* Mode row and the picker's buttons: HA's select control at the row height. */
+  ha-control-select { flex: none; --control-select-thickness: var(--cdc-row-height); --control-select-border-radius: var(--cdc-radius); --control-select-padding: var(--cdc-inset); }
+
+  /* Fan picker: takes the dial's place (the dial fades back, the picker rises in). */
+  .fan-picker { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 12px;
+                opacity: 0; visibility: hidden; transform: translateY(12px);
+                transition: opacity .2s ease, transform .4s var(--cdc-ease), visibility 0s linear .4s; }
+  .fan-picker.open { opacity: 1; visibility: visible; transform: none; transition: opacity .3s ease .08s, transform .4s var(--cdc-ease) .08s, visibility 0s; }
+  .dial.picker-open { opacity: 0; transform: scale(.94); pointer-events: none; }
+  .fan-picker .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 32px; padding-inline-start: 4px; }
+  .fan-picker .status { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 500; color: var(--primary-text-color); --mdc-icon-size: 20px; }
+  .fan-picker .status ha-svg-icon { flex: none; color: var(--secondary-text-color); }
+  .fan-picker .status .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fan-picker .close { flex: none; width: 32px; height: 32px; --control-button-background-opacity: 0; --control-button-padding: 0; --control-button-icon-color: var(--secondary-text-color); --mdc-icon-size: 20px; }
+  .fan-picker .speed { flex: none; --control-slider-thickness: var(--cdc-row-height); --control-slider-border-radius: var(--cdc-radius); --control-slider-color: var(--cdc-option-color); }
+  .fan-picker .shortcuts { --control-select-color: var(--cdc-option-color); }
+  /* One mark per speed, drawn inside the slider's track where its handle stops:
+     handle centre = margin + half handle + travel * position (HA: margin = thickness / 8, handle 4px). */
+  .ticks { --m: calc(var(--cdc-row-height) / 8); }
+  .ticks span { position: absolute; top: 36%; height: 28%; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--primary-text-color); opacity: .22;
+                left: calc(var(--m) + 2px + (100% - 2 * var(--m) - 4px) * var(--at)); }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before { transition: none !important; animation: none !important; }
   }
-
-  .mode-row { flex: none; display: flex; gap: 8px; height: var(--cdc-row-height); }
-  .mode-row > * { min-width: 0; }
-  .mode-row [hidden] { display: none; }
-
-  ha-control-select { --control-select-thickness: var(--cdc-row-height); --control-select-border-radius: var(--cdc-radius); --control-select-padding: var(--cdc-pad); }
-
-  /* A joined set of buttons drawn like HA's select control: one rounded track, buttons inside. */
-  .joined { position: relative; display: flex; gap: var(--cdc-pad); padding: var(--cdc-pad); box-sizing: border-box; height: var(--cdc-row-height); border-radius: var(--cdc-radius); }
-  .joined::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--control-select-background, var(--disabled-color)); opacity: var(--control-select-background-opacity, .2); pointer-events: none; }
-  .joined ha-control-button { flex: 1; width: auto; height: 100%; min-width: 0; --control-button-background-opacity: 0; --control-button-border-radius: calc(var(--cdc-radius) - var(--cdc-pad)); --control-button-padding: 0; }
-  .joined ha-control-button.on { --control-button-background-color: var(--cdc-option-color); --control-button-background-opacity: 1; --control-button-icon-color: var(--white-color, #fff); }
-  .joined .text { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 `;

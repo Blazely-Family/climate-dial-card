@@ -6,7 +6,7 @@
  *        LEVEL_SOURCES  -> fan levels          (first source that answers wins)
  *        OPTION_SOURCES -> option toggles      (all lists joined; first of a key wins)
  *   3. PICKERS   facts + found + config -> view   (current mode, colour, face, filtered items,
- *                                                  shortcuts, words)
+ *                                                  shortcuts, fan label, words)
  *   4. PARTS     view -> HA elements on screen (render/*.js, created once, updated each time)
  * To add a feature, add a node file and list it here.
  */
@@ -30,9 +30,10 @@ import { pickItems } from "./pick-items.js";
 import { pickReadout } from "./pick-readout.js";
 import { pickFace } from "./pick-face.js";
 import { pickShortcuts } from "./pick-shortcuts.js";
+import { pickFanLabel } from "./pick-fan-label.js";
 
-/** Up to this many speeds the picker is a strip of cells; above it, a slider with shortcuts. */
-export const MAX_STRIP_SPEEDS = 5;
+/** Up to this many speeds the fan picker is a row of buttons; above it, a slider with shortcuts. */
+export const MAX_BUTTON_SPEEDS = 3;
 
 export const READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature };
 
@@ -77,10 +78,10 @@ export function buildView(hass, config, pending) {
     options: items.options,
     levels: items.levels,
     shortcuts: pickShortcuts(items.levels, config),
-    picker: items.levels ? (items.levels.items.filter((l) => !l.auto).length > MAX_STRIP_SPEEDS ? "slider" : "strip") : null,
+    picker: items.levels ? (items.levels.items.filter((l) => !l.auto).length > MAX_BUTTON_SPEEDS ? "slider" : "buttons") : null,
+    fanLabel: pickFanLabel(items.levels, fanOn),
     face: pickFace(mode, facts),
     fanOn,
-    levelDisplay: config.level_display || "bars",
     glow: config.glow,
     readout,
     dial: c ? {
