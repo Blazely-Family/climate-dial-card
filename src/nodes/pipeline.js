@@ -33,6 +33,7 @@ import { pickShortcuts } from "./pick-shortcuts.js";
 import { pickFanLabel } from "./pick-fan-label.js";
 import { pickFanReady } from "./pick-fan-ready.js";
 import { pickFanGauge } from "./pick-fan-gauge.js";
+import { pickOptionsReady } from "./pick-options-ready.js";
 
 /** Up to this many speeds the fan picker is a row of buttons; above it, a slider with shortcuts. */
 export const MAX_BUTTON_SPEEDS = 3;
@@ -78,6 +79,7 @@ export function buildView(hass, config, pending) {
     tone: pickTone(running ? mode : "off"),
     modes: items.modes,
     options: items.options,
+    optionsReady: pickOptionsReady(running),
     levels: items.levels,
     shortcuts: pickShortcuts(items.levels, config),
     picker: items.levels ? (items.levels.items.filter((l) => !l.auto).length > MAX_BUTTON_SPEEDS ? "slider" : "buttons") : null,

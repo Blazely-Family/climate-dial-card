@@ -5,7 +5,7 @@
  * In:  fanGauge() makes one; setFanGauge(el, share) with share 0..1, or null to hide it
  * Out: a span.gauge
  */
-const WEDGE = `<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14.5 L22 14.5 L22 2.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+const WEDGE = `<svg viewBox="0 0 34 16" aria-hidden="true"><path d="M2 14.5 L32 14.5 L32 2.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
 
 export function fanGauge() {
   const el = document.createElement("span");

@@ -490,6 +490,11 @@ function pickFanGauge(levels, fanOn) {
   return (speeds.indexOf(cur) + 1) / speeds.length;
 }
 
+// src/nodes/pick-options-ready.js
+function pickOptionsReady(running) {
+  return Boolean(running);
+}
+
 // src/nodes/pipeline.js
 var MAX_BUTTON_SPEEDS = 3;
 var READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature };
@@ -529,6 +534,7 @@ function buildView(hass, config, pending) {
     tone: pickTone(running ? mode : "off"),
     modes: items.modes,
     options: items.options,
+    optionsReady: pickOptionsReady(running),
     levels: items.levels,
     shortcuts: pickShortcuts(items.levels, config),
     picker: items.levels ? items.levels.items.filter((l) => !l.auto).length > MAX_BUTTON_SPEEDS ? "slider" : "buttons" : null,
@@ -559,6 +565,7 @@ var STYLES = `
     --cdc-row-height: var(--feature-height, 42px);
     --cdc-radius: var(--feature-border-radius, 12px);
     --cdc-gap: 8px;
+    --cdc-fan-value-width: 34px; /* the fan button's wedge, and the slot it shares with "Auto" / "Off" */
     --cdc-ease: cubic-bezier(.2, .8, .2, 1);
     display: block;
     height: 100%;
@@ -612,19 +619,25 @@ var STYLES = `
   /* Fan row: fan button | option toggles. Plain buttons on the card, no track behind them. */
   .fan-row { flex: none; height: var(--cdc-row-height); display: flex; align-items: center; justify-content: center; gap: 4px; }
   .fan-row ha-control-button { height: 100%; --control-button-background-opacity: 0; --control-button-border-radius: var(--cdc-radius); --control-button-padding: 0; --mdc-icon-size: 20px; }
-  .fan-row ha-control-button::part(button) { transition: color .3s ease; }
   .fan-button { flex: 1 0 auto; max-width: 100%; min-width: 0; width: auto; }
   .fan-row:not(.split) .fan-button { flex: 1; }
   .fan-button .label { display: inline-flex; align-items: center; justify-content: center; gap: 2px; max-width: 100%; box-sizing: border-box; padding: 0 8px; font-size: 14px; font-weight: 500; }
+  /* One slot for the wedge or the word, as wide as the wedge (which fits "Auto"), so the fan icon
+     stays put whichever one shows. A longer level name of your own widens it. */
+  .fan-button .value { flex: 0 1 auto; min-width: var(--cdc-fan-value-width); display: inline-flex; align-items: center; justify-content: flex-start; overflow: hidden; }
   .fan-button .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fan-button .fan-icon { flex: none; margin-inline-end: 4px; --mdc-icon-size: 20px; }
   /* The wedge: the faint one is the whole range, the solid one is cut off at the speed. */
-  .gauge { position: relative; flex: none; width: 24px; height: 16px; }
+  .gauge { position: relative; flex: none; width: var(--cdc-fan-value-width); height: 16px; }
   .gauge span { position: absolute; inset: 0; }
   .gauge svg { display: block; width: 100%; height: 100%; }
   .gauge .range { opacity: .25; }
   .gauge .level { clip-path: inset(0 calc(100% - var(--share, 0) * 100%) 0 0); transition: clip-path .35s var(--cdc-ease); }
-  .fan-button.idle { pointer-events: none; --control-button-icon-color: var(--secondary-text-color); } /* fan off: nothing to pick */
+  /* Idle (device off or unavailable): not pressable, drawn in the colours HA gives its own
+     disabled buttons. A lit option keeps its filled button, in grey, so "was on" still reads.
+     (Not the buttons' own disabled switch: that would put a grey box behind every one of them.) */
+  .fan-row ha-control-button.idle { pointer-events: none; --control-button-icon-color: var(--disabled-text-color); }
+  .options ha-control-button.on.idle { --control-button-background-color: var(--disabled-color); --control-button-background-opacity: .2; --control-button-icon-color: var(--disabled-text-color); }
   .divider { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--divider-color, rgba(127, 127, 127, .3)); }
   .fan-row:not(.split) .divider { display: none; }
   .options { flex: 0 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; }
@@ -1016,7 +1029,7 @@ __export(render_fan_button_exports, {
 });
 
 // src/nodes/render/fan-gauge.js
-var WEDGE = `<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14.5 L22 14.5 L22 2.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+var WEDGE = `<svg viewBox="0 0 34 16" aria-hidden="true"><path d="M2 14.5 L32 14.5 L32 2.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
 function fanGauge() {
   const el = document.createElement("span");
   el.className = "gauge";
@@ -1033,14 +1046,15 @@ function create5(handlers) {
   const el = document.createElement("ha-control-button");
   el.className = "fan-button";
   el.dataset.control = "fan-button";
-  el.innerHTML = `<span class="label"><span class="text"></span></span>`;
+  el.innerHTML = `<span class="label"><span class="value"><span class="text"></span></span></span>`;
   const fan = document.createElement("ha-svg-icon");
   fan.className = "fan-icon";
   fan.path = MODE_ICONS.fan_only;
-  el.querySelector(".label").prepend(fan, fanGauge());
+  el.querySelector(".label").prepend(fan);
+  el.querySelector(".value").prepend(fanGauge());
   el.addEventListener("click", (e) => {
     e.stopPropagation();
-    handlers.togglePicker();
+    if (!el.classList.contains("idle")) handlers.togglePicker();
   });
   return el;
 }
@@ -1052,8 +1066,9 @@ function update5(el, view) {
   text.textContent = view.fanLabel;
   text.hidden = view.fanGauge != null;
   el.label = `Fan ${view.fanLabel}`;
-  el.disabled = view.dial.disabled;
-  el.classList.toggle("idle", !view.fanReady);
+  const idle = view.dial.disabled || !view.fanReady;
+  el.classList.toggle("idle", idle);
+  el.setAttribute("aria-disabled", String(idle));
 }
 
 // src/nodes/render/render-options.js
@@ -1088,6 +1103,7 @@ function create6(handlers) {
     const b = e.target.closest("ha-control-button");
     if (!b) return;
     e.stopPropagation();
+    if (b.classList.contains("idle")) return;
     handlers.toggleOption(b.dataset.key);
   });
   return el;
@@ -1101,7 +1117,9 @@ function update6(el, view) {
   for (const b of el.children) {
     const opt = view.options.find((o) => o.key === b.dataset.key);
     b.classList.toggle("on", Boolean(opt && opt.on));
-    b.disabled = view.dial.disabled;
+    const idle = view.dial.disabled || !view.optionsReady;
+    b.classList.toggle("idle", idle);
+    b.setAttribute("aria-disabled", String(idle));
   }
   el.hidden = view.options.length === 0;
 }
@@ -1432,7 +1450,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.7";
+var VERSION = "0.2.8";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };

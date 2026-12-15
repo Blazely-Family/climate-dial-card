@@ -132,6 +132,17 @@ test("named speeds that go above high: the last shortcut is the top speed", () =
   assert.deepEqual(v.shortcuts.map((s) => `${s.name}=${s.key}`), ["Low=low", "Med=medium", "Max=max"]);
 });
 
+test("option toggles are only pressable while the device runs, and keep their state when off", () => {
+  const cfg = { entity: "climate.study_heater", fan_entity: "fan.study_heater" };
+  assert.equal(buildView(hassWith(fanHeater), cfg, null).optionsReady, true);
+  const states = structuredClone(fanHeater);
+  states["fan.study_heater"].state = "off";
+  states["fan.study_heater"].attributes.oscillating = true;
+  const off = buildView(hassWith(states), cfg, null);
+  assert.equal(off.optionsReady, false);
+  assert.equal(off.options.find((o) => o.key === "swing").on, true);
+});
+
 test("fan can only be picked while it runs", () => {
   assert.equal(buildView(hassWith(manySpeeds), { entity: "climate.attic_ac" }, null).fanReady, true);
   const states = structuredClone(manySpeeds);

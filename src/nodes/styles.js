@@ -21,6 +21,7 @@ export const STYLES = `
     --cdc-row-height: var(--feature-height, 42px);
     --cdc-radius: var(--feature-border-radius, 12px);
     --cdc-gap: 8px;
+    --cdc-fan-value-width: 34px; /* the fan button's wedge, and the slot it shares with "Auto" / "Off" */
     --cdc-ease: cubic-bezier(.2, .8, .2, 1);
     display: block;
     height: 100%;
@@ -74,19 +75,25 @@ export const STYLES = `
   /* Fan row: fan button | option toggles. Plain buttons on the card, no track behind them. */
   .fan-row { flex: none; height: var(--cdc-row-height); display: flex; align-items: center; justify-content: center; gap: 4px; }
   .fan-row ha-control-button { height: 100%; --control-button-background-opacity: 0; --control-button-border-radius: var(--cdc-radius); --control-button-padding: 0; --mdc-icon-size: 20px; }
-  .fan-row ha-control-button::part(button) { transition: color .3s ease; }
   .fan-button { flex: 1 0 auto; max-width: 100%; min-width: 0; width: auto; }
   .fan-row:not(.split) .fan-button { flex: 1; }
   .fan-button .label { display: inline-flex; align-items: center; justify-content: center; gap: 2px; max-width: 100%; box-sizing: border-box; padding: 0 8px; font-size: 14px; font-weight: 500; }
+  /* One slot for the wedge or the word, as wide as the wedge (which fits "Auto"), so the fan icon
+     stays put whichever one shows. A longer level name of your own widens it. */
+  .fan-button .value { flex: 0 1 auto; min-width: var(--cdc-fan-value-width); display: inline-flex; align-items: center; justify-content: flex-start; overflow: hidden; }
   .fan-button .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fan-button .fan-icon { flex: none; margin-inline-end: 4px; --mdc-icon-size: 20px; }
   /* The wedge: the faint one is the whole range, the solid one is cut off at the speed. */
-  .gauge { position: relative; flex: none; width: 24px; height: 16px; }
+  .gauge { position: relative; flex: none; width: var(--cdc-fan-value-width); height: 16px; }
   .gauge span { position: absolute; inset: 0; }
   .gauge svg { display: block; width: 100%; height: 100%; }
   .gauge .range { opacity: .25; }
   .gauge .level { clip-path: inset(0 calc(100% - var(--share, 0) * 100%) 0 0); transition: clip-path .35s var(--cdc-ease); }
-  .fan-button.idle { pointer-events: none; --control-button-icon-color: var(--secondary-text-color); } /* fan off: nothing to pick */
+  /* Idle (device off or unavailable): not pressable, drawn in the colours HA gives its own
+     disabled buttons. A lit option keeps its filled button, in grey, so "was on" still reads.
+     (Not the buttons' own disabled switch: that would put a grey box behind every one of them.) */
+  .fan-row ha-control-button.idle { pointer-events: none; --control-button-icon-color: var(--disabled-text-color); }
+  .options ha-control-button.on.idle { --control-button-background-color: var(--disabled-color); --control-button-background-opacity: .2; --control-button-icon-color: var(--disabled-text-color); }
   .divider { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--divider-color, rgba(127, 127, 127, .3)); }
   .fan-row:not(.split) .divider { display: none; }
   .options { flex: 0 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; }
