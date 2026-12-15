@@ -20,14 +20,15 @@ import * as options from "./nodes/render/render-options.js";
 import * as modeRow from "./nodes/render/render-mode-row.js";
 import * as glow from "./nodes/render/render-glow.js";
 import * as fanPicker from "./nodes/render/render-fan-picker.js";
+import * as fanStrip from "./nodes/render/render-fan-strip.js";
 import { ClimateDialCardEditor } from "./nodes/editor/editor.js";
 
-const VERSION = "0.2.0";
+const VERSION = "0.2.1";
 /** The fan picker closes itself this long after the last touch. */
 const PICKER_CLOSE_MS = 8000;
 const BUMP_MS = 250;
 /** Every part, in drawing order. Each has create(handlers) and update(element, view). */
-const PARTS = { glow, dial, centre, targetFace, readingsFace, fanButton, options, modeRow, fanPicker };
+const PARTS = { glow, dial, centre, targetFace, readingsFace, fanButton, options, modeRow, fanPicker, fanStrip };
 
 class ClimateDialCard extends HTMLElement {
   static getConfigElement() { return document.createElement("climate-dial-card-editor"); }
@@ -92,7 +93,7 @@ class ClimateDialCard extends HTMLElement {
     this._pickerTimer = setTimeout(() => this._setPicker(false), PICKER_CLOSE_MS);
   }
 
-  /** Builds the card once: ha-card > glow + body > dial area (dial, centre, picker) / fan row / mode row. */
+  /** Builds the card once: ha-card > glow + body > dial area (dial, centre, slider picker) / fan row (+ strip picker) / mode row. */
   _build() {
     const root = this.shadowRoot || this.attachShadow({ mode: "open" });
     root.innerHTML = `<style>${STYLES}</style><ha-card><div class="body"><div class="dial-area"><div class="dial"></div></div><div class="fan-row"><div class="divider"></div></div></div></ha-card>`;
@@ -106,7 +107,7 @@ class ClimateDialCard extends HTMLElement {
     p.centre.querySelector(".faces").append(p.targetFace, p.readingsFace);
     root.querySelector(".dial-area").append(p.fanPicker);
     this._fanRow.prepend(p.fanButton);
-    this._fanRow.append(p.options);
+    this._fanRow.append(p.options, p.fanStrip);
     root.querySelector(".body").append(p.modeRow);
     this._card.prepend(p.glow);
     detectGesture(this._card, (gesture) => runCardAction(this, this._config, gesture));
@@ -125,11 +126,14 @@ class ClimateDialCard extends HTMLElement {
     for (const [name, part] of Object.entries(PARTS)) part.update(this._parts[name], v);
     this._bumpTarget(v.readout?.targetText);
 
+    /* Open picker: many speeds swap the dial for the slider; a few swap the fan row for the strip. */
     const pickerOpen = this._pickerOpen && Boolean(v.levels);
+    const sliderOpen = pickerOpen && v.picker === "slider";
     this._dialBox.dataset.face = v.face;
-    this._dialBox.classList.toggle("picker-open", pickerOpen);
-    this._parts.fanPicker.classList.toggle("open", pickerOpen);
-    this._parts.fanButton.classList.toggle("open", pickerOpen);
+    this._dialBox.classList.toggle("picker-open", sliderOpen);
+    this._parts.fanPicker.classList.toggle("open", sliderOpen);
+    this._parts.fanButton.classList.toggle("open", sliderOpen);
+    this._fanRow.classList.toggle("picking", pickerOpen && v.picker === "buttons");
     this._fanRow.hidden = !v.levels && v.options.length === 0;
     this._fanRow.classList.toggle("split", Boolean(v.levels) && v.options.length > 0);
   }

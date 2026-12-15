@@ -1,8 +1,9 @@
 /**
  * styles: all the card's CSS in one place.
- * Layout, top to bottom: the dial area (dial with the words inside it; the fan picker takes its
- * place when open), the fan row (fan button | option toggles), the mode row. Both rows are the
- * same height (HA's feature height) and the same gap apart.
+ * Layout, top to bottom: the dial area (dial with the words inside it; the slider fan picker
+ * takes its place when open and fills it), the fan row (fan button | option toggles; the strip
+ * fan picker takes its place when open), the mode row. Both rows are the same height (HA's
+ * feature height) and the same gap apart.
  * Sizes inside the dial scale with the dial (container query units, clamped so text stays
  * readable), so the same card fits a wide slot and a narrow one.
  * Colours come from HA's theme variables; the HA control elements keep their own --control-*
@@ -82,6 +83,13 @@ export const STYLES = `
   .options ha-control-button { flex: 0 1 auto; width: calc(var(--cdc-row-height) - 2 * var(--cdc-inset)); min-width: 24px; --control-button-icon-color: var(--secondary-text-color); transition: --control-button-background-opacity .3s; }
   .options ha-control-button.on { --control-button-background-color: var(--cdc-option-color); --control-button-background-opacity: .2; --control-button-icon-color: var(--cdc-option-color); }
   .options .text { font-size: 12px; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Strip picker (few speeds): takes the fan row's place while open. */
+  @keyframes cdc-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .fan-strip { display: none; flex: 1; min-width: 0; height: 100%; align-items: center; gap: 4px; }
+  .fan-row.picking > :not(.fan-strip) { display: none; }
+  .fan-row.picking .fan-strip { display: flex; animation: cdc-rise .3s var(--cdc-ease); }
+  .fan-strip ha-control-select { flex: 1; min-width: 0; --control-select-color: var(--cdc-option-color); }
+  .fan-strip .close { flex: none; width: calc(var(--cdc-row-height) - 2 * var(--cdc-inset)); --control-button-icon-color: var(--secondary-text-color); }
   @container (max-width: 190px) {
     .fan-button .label { font-size: 13px; padding: 0 4px 0 6px; }
     .fan-row.split .chevron { display: none; }
@@ -89,28 +97,32 @@ export const STYLES = `
     .fan-row, .options { gap: 2px; }
     .divider { margin: 0 2px; }
     .fan-picker .status ha-svg-icon { display: none; }
-    .fan-picker .status, .fan-picker .shortcuts { font-size: 12px; }
+    .fan-picker .status, .fan-picker .shortcuts, .fan-strip ha-control-select { font-size: 12px; }
   }
 
   /* Mode row and the picker's buttons: HA's select control at the row height. */
   ha-control-select { flex: none; --control-select-thickness: var(--cdc-row-height); --control-select-border-radius: var(--cdc-radius); --control-select-padding: var(--cdc-inset); }
 
-  /* Fan picker: takes the dial's place (the dial fades back, the picker rises in). */
-  .fan-picker { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 12px;
+  /* Slider picker (many speeds): takes the dial's place (the dial fades back, the picker rises
+     in) and fills it: the slider takes whatever height the heading and the buttons leave, up to
+     a cap, so there is no dead space around it. Sizes follow the dial area's height (cqh). */
+  .fan-picker { --cdc-pick-gap: clamp(6px, 5cqh, 12px); --cdc-pick-head: clamp(24px, 17cqh, 32px);
+                --cdc-pick-slider: clamp(var(--cdc-row-height), 100cqh - var(--cdc-pick-head) - var(--cdc-row-height) - 2 * var(--cdc-pick-gap), 96px);
+                position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: var(--cdc-pick-gap);
                 opacity: 0; visibility: hidden; transform: translateY(12px);
                 transition: opacity .2s ease, transform .4s var(--cdc-ease), visibility 0s linear .4s; }
   .fan-picker.open { opacity: 1; visibility: visible; transform: none; transition: opacity .3s ease .08s, transform .4s var(--cdc-ease) .08s, visibility 0s; }
   .dial.picker-open { opacity: 0; transform: scale(.94); pointer-events: none; }
-  .fan-picker .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 32px; padding-inline-start: 4px; }
+  .fan-picker .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; height: var(--cdc-pick-head); padding-inline-start: 4px; }
   .fan-picker .status { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 500; color: var(--primary-text-color); --mdc-icon-size: 20px; }
   .fan-picker .status ha-svg-icon { flex: none; color: var(--secondary-text-color); }
   .fan-picker .status .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fan-picker .close { flex: none; width: 32px; height: 32px; --control-button-background-opacity: 0; --control-button-padding: 0; --control-button-icon-color: var(--secondary-text-color); --mdc-icon-size: 20px; }
-  .fan-picker .speed { flex: none; --control-slider-thickness: var(--cdc-row-height); --control-slider-border-radius: var(--cdc-radius); --control-slider-color: var(--cdc-option-color); }
+  .fan-picker .close { flex: none; width: 32px; height: 100%; --control-button-background-opacity: 0; --control-button-padding: 0; --control-button-icon-color: var(--secondary-text-color); --mdc-icon-size: 20px; }
+  .fan-picker .speed { flex: none; --control-slider-thickness: var(--cdc-pick-slider); --control-slider-border-radius: var(--cdc-radius); --control-slider-color: var(--cdc-option-color); }
   .fan-picker .shortcuts { --control-select-color: var(--cdc-option-color); }
   /* One mark per speed, drawn inside the slider's track where its handle stops:
      handle centre = margin + half handle + travel * position (HA: margin = thickness / 8, handle 4px). */
-  .ticks { --m: calc(var(--cdc-row-height) / 8); }
+  .ticks { --m: calc(var(--cdc-pick-slider) / 8); }
   .ticks span { position: absolute; top: 36%; height: 28%; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--primary-text-color); opacity: .22;
                 left: calc(var(--m) + 2px + (100% - 2 * var(--m) - 4px) * var(--at)); }
 

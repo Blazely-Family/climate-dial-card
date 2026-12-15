@@ -1,9 +1,10 @@
 /**
- * render-fan-picker: the fan picker. It takes the dial's place when the fan button is pressed.
+ * render-fan-picker: the fan picker for fans with many speeds. It takes the dial's place when
+ * the fan button is pressed, and fills that space.
  *   Top:    what the fan is doing ("Speed 5 of 10", "Auto", a level's name) and a close button.
- *   Middle: HA's slider, one detent per speed with a mark at each (only when view.picker is
- *           "slider", i.e. more speeds than fit as buttons).
- *   Bottom: buttons: Auto plus every speed ("buttons"), or Auto plus the shortcuts ("slider").
+ *   Middle: HA's slider, one detent per speed with a mark at each. It grows to use the height.
+ *   Bottom: buttons: Auto plus the shortcuts.
+ * Fans with only a few speeds use the strip in the fan row instead (render-fan-strip).
  * In:  create(handlers) with handlers.pickLevel(key, { close }), handlers.closePicker(),
  *      handlers.touchPicker()
  *      update(el, view) with view.levels, view.picker, view.shortcuts, view.fanOn
@@ -85,13 +86,12 @@ function drawTicks(ticks, count) {
 
 export function update(el, view) {
   el._view = view;
-  if (!view.levels) return;
+  if (!view.levels || view.picker !== "slider") return;
   const speeds = speedsOf(view);
   const cur = view.levels.currentItem;
   if (el._preview == null) el.querySelector(".status .text").textContent = statusText(view, null);
 
   const slider = el.querySelector(".speed");
-  slider.hidden = view.picker !== "slider";
   slider.max = Math.max(2, speeds.length);
   slider.value = view.fanOn && cur && !cur.auto ? speeds.indexOf(cur) + 1 : undefined;
   slider.label = "Fan speed";
@@ -99,9 +99,7 @@ export function update(el, view) {
   drawTicks(slider.querySelector(".ticks"), speeds.length);
 
   const auto = view.levels.items.find((l) => l.auto);
-  const picks = view.picker === "slider"
-    ? view.shortcuts.map((s) => ({ value: s.key, label: s.name }))
-    : speeds.map((l) => ({ value: l.key, label: l.name }));
+  const picks = view.shortcuts.map((s) => ({ value: s.key, label: s.name }));
   const options = [...(auto ? [{ value: auto.key, label: auto.name }] : []), ...picks];
   const select = el.querySelector(".shortcuts");
   select.options = options;
