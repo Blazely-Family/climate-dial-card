@@ -1,7 +1,7 @@
 /**
  * styles: all the card's CSS in one place.
  * Layout, top to bottom: the dial area (dial with the words inside it; the slider fan picker
- * takes its place when open and fills it), the fan row (fan button | option toggles; the strip
+ * takes its place when open), the fan row (fan button | option toggles; the strip
  * fan picker takes its place when open), the mode row. Both rows are the same height (HA's
  * feature height) and the same gap apart.
  * Sizes inside the dial scale with the dial (container query units, clamped so text stays
@@ -77,6 +77,8 @@ export const STYLES = `
   .fan-button .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fan-button .chevron { flex: none; --mdc-icon-size: 18px; color: var(--secondary-text-color); transition: transform .35s var(--cdc-ease); }
   .fan-button.open .chevron { transform: rotate(180deg); }
+  .fan-button.idle { pointer-events: none; --control-button-icon-color: var(--secondary-text-color); } /* fan off: nothing to pick */
+  .fan-button.idle .chevron { display: none; }
   .divider { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--divider-color, rgba(127, 127, 127, .3)); }
   .fan-row:not(.split) .divider { display: none; }
   .options { flex: 0 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; }
@@ -96,35 +98,40 @@ export const STYLES = `
     .fan-row.split .fan-button .label { padding: 0 6px; }
     .fan-row, .options { gap: 2px; }
     .divider { margin: 0 2px; }
-    .fan-picker .status ha-svg-icon { display: none; }
-    .fan-picker .status, .fan-picker .shortcuts, .fan-strip ha-control-select { font-size: 12px; }
+    .fan-picker .shortcuts, .fan-strip ha-control-select { font-size: 12px; }
   }
 
   /* Mode row and the picker's buttons: HA's select control at the row height. */
   ha-control-select { flex: none; --control-select-thickness: var(--cdc-row-height); --control-select-border-radius: var(--cdc-radius); --control-select-padding: var(--cdc-inset); }
 
   /* Slider picker (many speeds): takes the dial's place (the dial fades back, the picker rises
-     in) and fills it: the slider takes whatever height the heading and the buttons leave, up to
-     a cap, so there is no dead space around it. Sizes follow the dial area's height (cqh). */
-  .fan-picker { --cdc-pick-gap: clamp(6px, 5cqh, 12px); --cdc-pick-head: clamp(24px, 17cqh, 32px);
-                --cdc-pick-slider: clamp(var(--cdc-row-height), 100cqh - var(--cdc-pick-head) - var(--cdc-row-height) - 2 * var(--cdc-pick-gap), 96px);
-                position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: var(--cdc-pick-gap);
+     in). The readout takes the room above the slider and is set like the dial's face: caption,
+     big value, small line. Slider and buttons are the same height as the rows below. */
+  .fan-picker { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: clamp(6px, 5cqh, 12px);
                 opacity: 0; visibility: hidden; transform: translateY(12px);
                 transition: opacity .2s ease, transform .4s var(--cdc-ease), visibility 0s linear .4s; }
   .fan-picker.open { opacity: 1; visibility: visible; transform: none; transition: opacity .3s ease .08s, transform .4s var(--cdc-ease) .08s, visibility 0s; }
   .dial.picker-open { opacity: 0; transform: scale(.94); pointer-events: none; }
-  .fan-picker .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; height: var(--cdc-pick-head); padding-inline-start: 4px; }
-  .fan-picker .status { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 500; color: var(--primary-text-color); --mdc-icon-size: 20px; }
-  .fan-picker .status ha-svg-icon { flex: none; color: var(--secondary-text-color); }
-  .fan-picker .status .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fan-picker .close { flex: none; width: 32px; height: 100%; --control-button-background-opacity: 0; --control-button-padding: 0; --control-button-icon-color: var(--secondary-text-color); --mdc-icon-size: 20px; }
-  .fan-picker .speed { flex: none; --control-slider-thickness: var(--cdc-pick-slider); --control-slider-border-radius: var(--cdc-radius); --control-slider-color: var(--cdc-option-color); }
+  .readout { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; color: var(--primary-text-color); }
+  .readout .caption { font-size: 14px; line-height: 1.25; font-weight: 500; }
+  .readout .value { max-width: 100%; font-size: 40px; line-height: 1; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .readout .value.word { font-size: 26px; line-height: 40px; }
+  .readout .of:empty { display: none; }
+  .readout .of { font-size: 13px; line-height: 1.3; color: var(--secondary-text-color); }
+  .fan-picker .close { position: absolute; top: 0; inset-inline-end: 0; width: 32px; height: 32px; --control-button-background-opacity: 0; --control-button-padding: 0; --control-button-icon-color: var(--secondary-text-color); --mdc-icon-size: 20px; }
+  .fan-picker .speed { flex: none; --control-slider-thickness: var(--cdc-row-height); --control-slider-border-radius: var(--cdc-radius); --control-slider-color: var(--cdc-option-color); }
   .fan-picker .shortcuts { --control-select-color: var(--cdc-option-color); }
   /* One mark per speed, drawn inside the slider's track where its handle stops:
      handle centre = margin + half handle + travel * position (HA: margin = thickness / 8, handle 4px). */
-  .ticks { --m: calc(var(--cdc-pick-slider) / 8); }
+  .ticks { --m: calc(var(--cdc-row-height) / 8); }
   .ticks span { position: absolute; top: 36%; height: 28%; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--primary-text-color); opacity: .22;
                 left: calc(var(--m) + 2px + (100% - 2 * var(--m) - 4px) * var(--at)); }
+  /* Short card (no room for the big readout): it folds into one line beside the close button. */
+  @container (max-height: 177px) {
+    .readout { flex: none; height: 28px; flex-direction: row; justify-content: flex-start; gap: .35em; padding-inline: 4px 32px; }
+    .readout .caption, .readout .value, .readout .value.word, .readout .of { font-size: 14px; line-height: 28px; font-weight: 500; color: var(--primary-text-color); }
+    .fan-picker .close { width: 28px; height: 28px; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before { transition: none !important; animation: none !important; }

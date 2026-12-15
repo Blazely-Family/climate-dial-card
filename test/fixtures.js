@@ -30,3 +30,7 @@ export const fanHeater = {
 export const panelHeater = {
   "climate.den_panel": { state: "heat", attributes: { hvac_modes: ["heat", "off"], min_temp: 7, max_temp: 35, target_temp_step: 1, preset_modes: ["Full", "eco"], preset_mode: "Full", temperature: 21, current_temperature: 19, friendly_name: "Den Panel" } },
 };
+
+export const manySpeeds = {
+  "climate.attic_ac": { state: "cool", attributes: { hvac_modes: ["off", "heat", "cool", "fan_only"], min_temp: 16, max_temp: 30, fan_modes: ["auto", "minimum", "low", "medium-low", "medium", "medium-high", "high", "very-high", "max"], fan_mode: "high", temperature: 22, current_temperature: 24, friendly_name: "Attic AC" } },
+};

@@ -1,8 +1,9 @@
 /**
  * render-fan-picker: the fan picker for fans with many speeds. It takes the dial's place when
- * the fan button is pressed, and fills that space.
- *   Top:    what the fan is doing ("Speed 5 of 10", "Auto", a level's name) and a close button.
- *   Middle: HA's slider, one detent per speed with a mark at each. It grows to use the height.
+ * the fan button is pressed (only possible while the fan is running).
+ *   Top:    the readout, laid out like the dial's face: "Fan speed", the speed big, "of 10".
+ *           On a short card it folds into one line. Close button in the corner.
+ *   Middle: HA's slider at the row height, one detent per speed with a mark at each.
  *   Bottom: buttons: Auto plus the shortcuts.
  * Fans with only a few speeds use the strip in the fan row instead (render-fan-strip).
  * In:  create(handlers) with handlers.pickLevel(key, { close }), handlers.closePicker(),
@@ -10,19 +11,26 @@
  *      update(el, view) with view.levels, view.picker, view.shortcuts, view.fanOn
  * Out: a div.fan-picker
  */
-import { ICONS, MODE_ICONS } from "../icons.js";
+import { ICONS } from "../icons.js";
 
 const speedsOf = (view) => view.levels.items.filter((l) => !l.auto);
 const isNumber = (s) => /^\d+$/.test(String(s));
 
-/** "Auto", "Speed 5 of 10", or the level's own name (e.g. "Medium high"). */
-function statusText(view, previewIndex) {
+/** What the readout says: { value: "5", of: "of 10" }, or a word ("Auto", "Medium high") with no "of". */
+function readoutOf(view, previewIndex) {
   const speeds = speedsOf(view);
   const cur = previewIndex != null ? speeds[previewIndex - 1] : view.levels.currentItem;
-  if (previewIndex == null && (!view.fanOn || !cur)) return "Fan off";
-  if (!cur) return "";
-  if (cur.auto) return "Auto";
-  return isNumber(cur.name) ? `Speed ${speeds.indexOf(cur) + 1} of ${speeds.length}` : cur.name;
+  if (!cur || (previewIndex == null && !view.fanOn)) return { value: "Off", of: "" };
+  if (cur.auto || !isNumber(cur.name)) return { value: cur.name, of: "" };
+  return { value: String(speeds.indexOf(cur) + 1), of: `of ${speeds.length}` };
+}
+
+function drawReadout(el, view, previewIndex) {
+  const { value, of } = readoutOf(view, previewIndex);
+  const v = el.querySelector(".readout .value");
+  v.textContent = value;
+  v.classList.toggle("word", !isNumber(value));
+  el.querySelector(".readout .of").textContent = of;
 }
 
 function closeButton(handlers) {
@@ -40,11 +48,8 @@ export function create(handlers) {
   const el = document.createElement("div");
   el.className = "fan-picker";
   el.dataset.control = "fan-picker";
-  el.innerHTML = `<div class="head"><span class="status"><span class="text"></span></span></div>`;
-  const fan = document.createElement("ha-svg-icon");
-  fan.path = MODE_ICONS.fan_only;
-  el.querySelector(".status").prepend(fan);
-  el.querySelector(".head").append(closeButton(handlers));
+  el.innerHTML = `<div class="readout"><span class="caption">Fan speed</span><span class="value"></span><span class="of"></span></div>`;
+  el.append(closeButton(handlers));
 
   const slider = document.createElement("ha-control-slider");
   slider.className = "speed";
@@ -57,7 +62,7 @@ export function create(handlers) {
     e.stopPropagation();
     handlers.touchPicker();
     el._preview = e.detail?.value ?? null;
-    el.querySelector(".status .text").textContent = statusText(el._view, el._preview);
+    drawReadout(el, el._view, el._preview);
   });
   slider.addEventListener("value-changed", (e) => {
     e.stopPropagation();
@@ -89,7 +94,7 @@ export function update(el, view) {
   if (!view.levels || view.picker !== "slider") return;
   const speeds = speedsOf(view);
   const cur = view.levels.currentItem;
-  if (el._preview == null) el.querySelector(".status .text").textContent = statusText(view, null);
+  if (el._preview == null) drawReadout(el, view, null);
 
   const slider = el.querySelector(".speed");
   slider.max = Math.max(2, speeds.length);

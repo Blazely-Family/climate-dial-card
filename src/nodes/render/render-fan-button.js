@@ -1,9 +1,9 @@
 /**
  * render-fan-button: the "Fan 5 ⌄" button at the start of the row under the dial. Shows the
  * current fan level in words; pressing it opens or closes the fan picker (the arrow flips).
- * Hidden when the device has no fan levels.
+ * Hidden when the device has no fan levels; dimmed and not pressable while the fan is off.
  * In:  create(handlers) with handlers.togglePicker()
- *      update(el, view) with view.levels, view.fanLabel, view.dial.disabled
+ *      update(el, view) with view.levels, view.fanLabel, view.fanReady, view.dial.disabled
  * Out: an ha-control-button.fan-button
  */
 import { ICONS } from "../icons.js";
@@ -27,4 +27,5 @@ export function update(el, view) {
   el.querySelector(".text").textContent = view.fanLabel;
   el.label = view.fanLabel;
   el.disabled = view.dial.disabled;
+  el.classList.toggle("idle", !view.fanReady);
 }

@@ -23,7 +23,7 @@ import * as fanPicker from "./nodes/render/render-fan-picker.js";
 import * as fanStrip from "./nodes/render/render-fan-strip.js";
 import { ClimateDialCardEditor } from "./nodes/editor/editor.js";
 
-const VERSION = "0.2.1";
+const VERSION = "0.2.2";
 /** The fan picker closes itself this long after the last touch. */
 const PICKER_CLOSE_MS = 8000;
 const BUMP_MS = 250;
@@ -81,7 +81,7 @@ class ClimateDialCard extends HTMLElement {
   }
 
   _setPicker(open) {
-    this._pickerOpen = open && Boolean(this._view?.levels);
+    this._pickerOpen = open && Boolean(this._view?.fanReady);
     this._armPickerClose();
     this._render();
   }
@@ -127,7 +127,8 @@ class ClimateDialCard extends HTMLElement {
     this._bumpTarget(v.readout?.targetText);
 
     /* Open picker: many speeds swap the dial for the slider; a few swap the fan row for the strip. */
-    const pickerOpen = this._pickerOpen && Boolean(v.levels);
+    if (!v.fanReady) this._pickerOpen = false; /* the device went off: the picker shuts */
+    const pickerOpen = this._pickerOpen;
     const sliderOpen = pickerOpen && v.picker === "slider";
     this._dialBox.dataset.face = v.face;
     this._dialBox.classList.toggle("picker-open", sliderOpen);

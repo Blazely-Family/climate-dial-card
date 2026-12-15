@@ -61,3 +61,11 @@ test("climate preset button selects it; the lit one does nothing without a none 
   await v.options.find((o) => o.label === "Full").run(hass);
   assert.deepEqual(hass.calls, ['climate.set_preset_mode {"entity_id":"climate.den_panel","preset_mode":"eco"}']);
 });
+
+test("a lit fan preset turns off by picking Auto, which clears it", async () => {
+  const states = structuredClone(fanHeater);
+  Object.assign(states["fan.study_heater"].attributes, { preset_mode: "sleep_wind", percentage: 100 });
+  const hass = hassWith(states);
+  await buildView(hass, heaterConfig, null).options.find((o) => o.key === "fan_preset:sleep_wind").run(hass);
+  assert.deepEqual(hass.calls, ['fan.set_preset_mode {"entity_id":"fan.study_heater","preset_mode":"auto"}']);
+});

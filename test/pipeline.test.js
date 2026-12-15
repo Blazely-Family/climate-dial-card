@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildView } from "../src/nodes/pipeline.js";
-import { hassWith, ducted, splitSystem, fanHeater, panelHeater } from "./fixtures.js";
+import { hassWith, ducted, splitSystem, fanHeater, panelHeater, manySpeeds } from "./fixtures.js";
 
 const heaterConfig = { entity: "climate.study_heater", fan_entity: "fan.study_heater", power_entity: "switch.study_heater_power", humidity_entity: "sensor.study_humidity" };
 
@@ -125,4 +125,17 @@ test("picked temperature sensor overrides the device's reading", () => {
   const v = buildView(hassWith(states), { entity: "climate.den_panel", temperature_entity: "sensor.den_temp" }, null);
   assert.equal(v.readout.current, 18.2);
   assert.equal(v.dial.current, 18.2);
+});
+
+test("named speeds that go above high: the last shortcut is the top speed", () => {
+  const v = buildView(hassWith(manySpeeds), { entity: "climate.attic_ac" }, null);
+  assert.deepEqual(v.shortcuts.map((s) => `${s.name}=${s.key}`), ["Low=low", "Med=medium", "Max=max"]);
+});
+
+test("fan can only be picked while it runs", () => {
+  assert.equal(buildView(hassWith(manySpeeds), { entity: "climate.attic_ac" }, null).fanReady, true);
+  const states = structuredClone(manySpeeds);
+  states["climate.attic_ac"].state = "off";
+  assert.equal(buildView(hassWith(states), { entity: "climate.attic_ac" }, null).fanReady, false);
+  assert.equal(buildView(hassWith(panelHeater), { entity: "climate.den_panel" }, null).fanReady, false);
 });

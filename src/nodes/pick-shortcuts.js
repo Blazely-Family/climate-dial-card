@@ -2,9 +2,11 @@
  * pick-shortcuts: the named shortcuts under the fan slider (e.g. Low, Med, High).
  * In:  levels (from pick-items: { items[] } or null), config (config.shortcuts = [{ name, level }])
  * Out: [{ name, key }] — only shortcuts that point at a level being shown
- * Defaults when none are set: levels named low / medium (or mid) / high if the device has them,
- * otherwise the speeds a third, two thirds and all the way up the range (3, 7 and 10 of 10),
- * the same split Home Assistant uses for low / medium / high.
+ * Defaults when none are set: three shortcuts, and the last one is always the top speed.
+ *   Device names its levels low / medium (or mid) / high: those three. If it goes higher than
+ *   "high", the last shortcut is the top speed under its own name instead (e.g. Low, Med, Max).
+ *   Otherwise: the speeds a third, two thirds and all the way up the range (3, 7 and 10 of 10),
+ *   the same split Home Assistant uses for low / medium / high.
  */
 const NAMED = [["Low", ["low"]], ["Med", ["medium", "mid"]], ["High", ["high"]]];
 const SPOTS = [["Low", 1 / 3], ["Med", 2 / 3], ["High", 1]];
@@ -25,7 +27,10 @@ export function pickShortcuts(levels, config) {
     const hit = speeds.find((l) => words.includes(String(l.key).toLowerCase()));
     return hit ? { name, key: hit.key } : null;
   });
-  if (named.every(Boolean)) return named;
+  if (named.every(Boolean)) {
+    const top = speeds[speeds.length - 1];
+    return top.key === named[2].key ? named : [named[0], named[1], { name: top.name, key: top.key }];
+  }
 
   const seen = new Set();
   return SPOTS.map(([name, at]) => {
