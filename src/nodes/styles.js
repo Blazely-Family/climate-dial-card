@@ -61,7 +61,11 @@ export const STYLES = `
   .number.target, .number.speed { width: 34cqw; text-align: center; }
   .number.target { font-size: 17cqw; }
   .number.target.decimal { font-size: 14.5cqw; }
-  .number.big { font-size: 20cqw; }
+  /* Readings face: temperature and humidity side by side, each over its own side of the ring;
+     the humidity in the softer grey, like its arc. */
+  .number.big { font-size: 14cqw; width: 38cqw; text-align: center; }
+  .number.big.hum { color: var(--secondary-text-color); }
+  .face-readings .big-row { gap: 4cqw; }
   .number.speed { font-size: 17cqw; }
   .number.speed::before { content: none; }
   /* A word ("Auto") sits in the same slot as the number, so − and + never move. */

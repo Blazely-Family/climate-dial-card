@@ -739,7 +739,11 @@ var STYLES = `
   .number.target, .number.speed { width: 34cqw; text-align: center; }
   .number.target { font-size: 17cqw; }
   .number.target.decimal { font-size: 14.5cqw; }
-  .number.big { font-size: 20cqw; }
+  /* Readings face: temperature and humidity side by side, each over its own side of the ring;
+     the humidity in the softer grey, like its arc. */
+  .number.big { font-size: 14cqw; width: 38cqw; text-align: center; }
+  .number.big.hum { color: var(--secondary-text-color); }
+  .face-readings .big-row { gap: 4cqw; }
   .number.speed { font-size: 17cqw; }
   .number.speed::before { content: none; }
   /* A word ("Auto") sits in the same slot as the number, so \u2212 and + never move. */
@@ -1126,7 +1130,10 @@ function create3() {
 }
 function update3(el, view) {
   const arcs = view.arcs || { temp: null, hum: null };
-  const shown = view.face === "readings";
+  const first = !el._drawn && view.face === "readings";
+  el._drawn = true;
+  if (first) requestAnimationFrame(() => requestAnimationFrame(() => update3(el, view)));
+  const shown = view.face === "readings" && !first;
   for (const key of ["temp", "hum"]) {
     const a = arcs[key];
     const fill = el.querySelector(`.fill.${key}`);
@@ -1202,19 +1209,18 @@ __export(render_readings_face_exports, {
 function create5() {
   const el = document.createElement("div");
   el.className = "face face-readings";
-  el.innerHTML = `<div class="big-row"><div class="number big"><span class="value"></span><span class="unit"></span></div></div><div class="line"></div>`;
-  el.querySelector(".line").append(lineItem("hum", ICONS.water));
+  el.innerHTML = `<div class="big-row"><div class="number big temp"><span class="value"></span><span class="unit">\xB0</span></div><div class="number big hum"><span class="value"></span><span class="unit">%</span></div></div>`;
   return el;
+}
+function show(slot, text) {
+  slot.hidden = text == null;
+  slot.querySelector(".value").textContent = text ?? "";
 }
 function update5(el, view) {
   const r = view.readout;
   if (!r) return;
-  const humidity = r.humidity == null ? null : `${Math.round(r.humidity)}`;
-  const big = r.current != null ? { value: String(r.current), unit: "\xB0" } : humidity != null ? { value: humidity, unit: "%" } : null;
-  el.querySelector(".big").hidden = !big;
-  el.querySelector(".big .value").textContent = big ? big.value : "";
-  el.querySelector(".big .unit").textContent = big ? big.unit : "";
-  setLineItem(el.querySelector(".hum"), r.current != null && humidity != null ? `${humidity}%` : null);
+  show(el.querySelector(".temp"), r.current == null ? null : String(r.current));
+  show(el.querySelector(".hum"), r.humidity == null ? null : String(Math.round(r.humidity)));
 }
 
 // src/nodes/render/render-fan-face.js
@@ -1674,10 +1680,10 @@ var LABELS = {
 };
 function buildSchema(found) {
   const levels = found.levels ? found.levels.levels : [];
-  const show = [];
-  if (found.modes.length) show.push({ name: "modes", selector: { select: { multiple: true, mode: "list", options: opts(found.modes, (m) => m.value, (m) => m.label) } } });
-  if (found.options.length) show.push({ name: "options", selector: { select: { multiple: true, mode: "list", options: opts(found.options, (o) => o.key, (o) => o.label) } } });
-  if (levels.length) show.push({ name: "levels", selector: { select: { multiple: true, mode: "list", options: opts(levels, (l) => l.key, (l) => l.name) } } });
+  const show2 = [];
+  if (found.modes.length) show2.push({ name: "modes", selector: { select: { multiple: true, mode: "list", options: opts(found.modes, (m) => m.value, (m) => m.label) } } });
+  if (found.options.length) show2.push({ name: "options", selector: { select: { multiple: true, mode: "list", options: opts(found.options, (o) => o.key, (o) => o.label) } } });
+  if (levels.length) show2.push({ name: "levels", selector: { select: { multiple: true, mode: "list", options: opts(levels, (l) => l.key, (l) => l.name) } } });
   const schema = [
     { name: "entity", required: true, selector: { entity: { domain: "climate" } } },
     { name: "name", selector: { text: {} } },
@@ -1688,9 +1694,9 @@ function buildSchema(found) {
       { name: "temperature_entity", selector: { entity: { domain: "sensor", device_class: "temperature" } } }
     ] }
   ];
-  show.push({ name: "target_step", selector: { select: { mode: "dropdown", options: [{ value: "1", label: "Whole degrees" }, { value: "0.5", label: "Half degrees" }, { value: "0.1", label: "Tenths" }] } } });
-  show.push({ name: "glow", selector: { boolean: {} } });
-  schema.push({ type: "expandable", flatten: true, title: "What to show", schema: show });
+  show2.push({ name: "target_step", selector: { select: { mode: "dropdown", options: [{ value: "1", label: "Whole degrees" }, { value: "0.5", label: "Half degrees" }, { value: "0.1", label: "Tenths" }] } } });
+  show2.push({ name: "glow", selector: { boolean: {} } });
+  schema.push({ type: "expandable", flatten: true, title: "What to show", schema: show2 });
   if (levels.length) {
     schema.push({
       type: "expandable",
@@ -1768,7 +1774,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.20";
+var VERSION = "0.2.21";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, readingArcs: render_reading_arcs_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };

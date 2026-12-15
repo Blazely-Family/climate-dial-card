@@ -38,7 +38,12 @@ export function create() {
 
 export function update(el, view) {
   const arcs = view.arcs || { temp: null, hum: null };
-  const shown = view.face === "readings";
+  // The first time the card draws on the readings face, start the arcs empty and let them
+  // grow in a moment later, so they animate on page load too, not only on a switch.
+  const first = !el._drawn && view.face === "readings";
+  el._drawn = true;
+  if (first) requestAnimationFrame(() => requestAnimationFrame(() => update(el, view)));
+  const shown = view.face === "readings" && !first;
   for (const key of ["temp", "hum"]) {
     const a = arcs[key];
     const fill = el.querySelector(`.fill.${key}`);
