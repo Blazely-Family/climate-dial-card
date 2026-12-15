@@ -1222,6 +1222,39 @@ __export(render_options_exports, {
   create: () => create7,
   update: () => update7
 });
+
+// src/nodes/render/centre-icon-ink.js
+var BOX = 24;
+function findPath(icon) {
+  const svgIcon = icon.localName === "ha-icon" ? icon.shadowRoot?.querySelector("ha-svg-icon") : icon;
+  return svgIcon?.shadowRoot?.querySelector("svg path") || null;
+}
+var TRIES = 20;
+var wait = (ms) => new Promise((r) => setTimeout(r, ms));
+function measure(icon) {
+  const path = findPath(icon);
+  if (!path || !path.getAttribute("d")) return null;
+  try {
+    const box = path.getBBox();
+    return box.width && box.height ? box : null;
+  } catch {
+    return null;
+  }
+}
+async function centreIconInk(icon) {
+  let box = null;
+  for (let i = 0; i < TRIES && !box; i++) {
+    await icon.updateComplete;
+    box = measure(icon);
+    if (!box) await wait(100);
+  }
+  if (!box) return;
+  const dx = BOX / 2 - (box.x + box.width / 2);
+  const dy = BOX / 2 - (box.y + box.height / 2);
+  icon.style.translate = `${(dx / BOX * 100).toFixed(1)}% ${(dy / BOX * 100).toFixed(1)}%`;
+}
+
+// src/nodes/render/render-options.js
 function optionButton(option) {
   const b = document.createElement("ha-control-button");
   b.dataset.key = option.key;
@@ -1262,6 +1295,7 @@ function update7(el, view) {
   if (el.dataset.keys !== keys) {
     el.replaceChildren(...view.options.map(optionButton));
     el.dataset.keys = keys;
+    for (const icon of el.querySelectorAll("ha-icon, ha-svg-icon")) centreIconInk(icon);
   }
   for (const b of el.children) {
     const opt = view.options.find((o) => o.key === b.dataset.key);
@@ -1632,7 +1666,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.12";
+var VERSION = "0.2.13";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };
