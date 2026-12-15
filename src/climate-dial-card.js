@@ -5,6 +5,8 @@
  * All the real work lives in ./nodes; see ./nodes/pipeline.js for the wiring.
  */
 import { buildView, readFacts } from "./nodes/pipeline.js";
+import { pickMode } from "./nodes/pick-mode.js";
+import { createModeTargets } from "./nodes/remember-mode-targets.js";
 import { STYLES } from "./nodes/styles.js";
 import { loadHaElements } from "./nodes/load-ha-elements.js";
 import { setMode } from "./nodes/act-mode.js";
@@ -28,7 +30,7 @@ import * as fanPicker from "./nodes/render/render-fan-picker.js";
 import * as fanStrip from "./nodes/render/render-fan-strip.js";
 import { ClimateDialCardEditor } from "./nodes/editor/editor.js";
 
-const VERSION = "0.2.24";
+const VERSION = "0.2.25";
 /** The fan picker closes itself this long after the last touch. */
 const PICKER_CLOSE_MS = 8000;
 const BUMP_MS = 250;
@@ -47,6 +49,7 @@ class ClimateDialCard extends HTMLElement {
     this._target = createTargetControl(() => this._render());
     this._fanSpeed = createFanSpeedControl(() => this._render());
     this._holds = createHolds(() => this._render());
+    this._modeTargets = createModeTargets();
     this._pickerOpen = false;
   }
 
@@ -128,8 +131,18 @@ class ClimateDialCard extends HTMLElement {
   _render() {
     if (!this._hass || !this._config || !this._ready) return;
     if (!this._card) this._build();
-    this._target.sync(readFacts(this._hass, this._config));
-    const build = () => buildView(this._hass, this._config, this._target.pending, this._fanSpeed.pending, this._holds.held);
+    const facts = readFacts(this._hass, this._config);
+    this._target.sync(facts);
+    const reportedMode = pickMode(facts);
+    this._modeTargets.note(reportedMode, facts.climate?.target);
+    /* The target shown: one the user is setting, else (while a picked mode waits for the
+       device) the target that mode had last time, else what HA reports. */
+    const shownTarget = () => {
+      const heldMode = this._holds.held.mode;
+      const guess = heldMode && heldMode !== reportedMode ? this._modeTargets.get(heldMode) : null;
+      return this._target.pending ?? guess;
+    };
+    const build = () => buildView(this._hass, this._config, shownTarget(), this._fanSpeed.pending, this._holds.held);
     this._view = build();
     if (this._holds.sync(this._view.actual)) this._view = build(); /* HA now agrees with a pick: draw from HA */
     this._fanSpeed.sync(this._view.levels);

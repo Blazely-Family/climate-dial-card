@@ -112,7 +112,8 @@ hass + config
    ▼  5. ACTIONS  (act-*.js)             presses → service calls
          act-mode (rules across climate/fan/power), act-temperature (batched target), act-fan-speed (batched fan speed on the dial),
          act-hold (keeps a picked mode, level or option on screen until HA agrees), act-recheck (asks HA to
-         read the device once more when a pick hasn't shown up 2 s after its calls finished), act-card (tap/hold/double tap)
+         read the device again when a pick hasn't shown up 1 s, and again 3 s, after its calls finished),
+         remember-mode-targets (a picked mode shows its last target until the device answers), act-card (tap/hold/double tap)
 ```
 
 | file | job |

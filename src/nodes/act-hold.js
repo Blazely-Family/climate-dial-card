@@ -11,11 +11,12 @@
  *        sync(actual) }                     // actual = { key: value } as HA reports it now;
  *                                           // drops holds it matches, true if it dropped any
  *      keys: "mode", "level", "option:<option key>"
- * A hold ends as soon as HA reports the picked value. If it hasn't RECHECK_MS after the calls
- * finished, recheck() runs once and the hold ends SETTLE_MS after that: the device has had
- * its say, so the card shows the truth even when the pick didn't take. MAX_MS caps it all.
+ * A hold ends as soon as HA reports the picked value. If it hasn't, recheck() runs after each
+ * wait in RECHECK_AFTER_MS (counted from when the calls finished), and the hold ends SETTLE_MS
+ * after the last one: the device has had its say, so the card shows the truth even when the
+ * pick didn't take. MAX_MS caps it all.
  */
-const RECHECK_MS = 2000;
+const RECHECK_AFTER_MS = [1000, 2000];
 const SETTLE_MS = 500;
 const MAX_MS = 10000;
 
@@ -40,12 +41,14 @@ export function createHolds(onChange) {
       const entry = { value, timers: [] };
       holds.set(key, entry);
       entry.timers.push(setTimeout(() => release(key, entry), MAX_MS));
-      Promise.resolve(work).catch(() => {})
-        .then(() => wait(RECHECK_MS, entry.timers))
-        .then(() => (standing(key, entry) && recheck ? recheck() : null))
-        .catch(() => {})
-        .then(() => wait(SETTLE_MS, entry.timers))
-        .then(() => release(key, entry));
+      let chain = Promise.resolve(work).catch(() => {});
+      for (const ms of RECHECK_AFTER_MS) {
+        chain = chain
+          .then(() => (standing(key, entry) ? wait(ms, entry.timers) : null))
+          .then(() => (standing(key, entry) && recheck ? recheck() : null))
+          .catch(() => {});
+      }
+      chain.then(() => wait(SETTLE_MS, entry.timers)).then(() => release(key, entry));
       onChange();
     },
     sync(actual) {

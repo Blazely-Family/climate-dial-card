@@ -790,6 +790,19 @@ function buildView(hass, config, pending, fanPending = null, held = {}) {
   };
 }
 
+// src/nodes/remember-mode-targets.js
+function createModeTargets() {
+  const targets = /* @__PURE__ */ new Map();
+  return {
+    note(mode, target) {
+      if (mode && mode !== "off" && typeof target === "number") targets.set(mode, target);
+    },
+    get(mode) {
+      return targets.has(mode) ? targets.get(mode) : null;
+    }
+  };
+}
+
 // src/nodes/styles.js
 var STYLES = `
   :host {
@@ -1082,7 +1095,7 @@ function createTargetControl(onChange) {
 }
 
 // src/nodes/act-hold.js
-var RECHECK_MS = 2e3;
+var RECHECK_AFTER_MS = [1e3, 2e3];
 var SETTLE_MS = 500;
 var MAX_MS = 1e4;
 var wait = (ms, timers) => new Promise((resolve) => timers.push(setTimeout(resolve, ms)));
@@ -1105,9 +1118,13 @@ function createHolds(onChange) {
       const entry = { value, timers: [] };
       holds.set(key, entry);
       entry.timers.push(setTimeout(() => release(key, entry), MAX_MS));
-      Promise.resolve(work).catch(() => {
-      }).then(() => wait(RECHECK_MS, entry.timers)).then(() => standing(key, entry) && recheck ? recheck() : null).catch(() => {
-      }).then(() => wait(SETTLE_MS, entry.timers)).then(() => release(key, entry));
+      let chain = Promise.resolve(work).catch(() => {
+      });
+      for (const ms of RECHECK_AFTER_MS) {
+        chain = chain.then(() => standing(key, entry) ? wait(ms, entry.timers) : null).then(() => standing(key, entry) && recheck ? recheck() : null).catch(() => {
+        });
+      }
+      chain.then(() => wait(SETTLE_MS, entry.timers)).then(() => release(key, entry));
       onChange();
     },
     sync(actual) {
@@ -1921,7 +1938,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.24";
+var VERSION = "0.2.25";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, readingArcs: render_reading_arcs_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };
@@ -1938,6 +1955,7 @@ var ClimateDialCard = class extends HTMLElement {
     this._target = createTargetControl(() => this._render());
     this._fanSpeed = createFanSpeedControl(() => this._render());
     this._holds = createHolds(() => this._render());
+    this._modeTargets = createModeTargets();
     this._pickerOpen = false;
   }
   setConfig(config) {
@@ -2019,8 +2037,16 @@ var ClimateDialCard = class extends HTMLElement {
   _render() {
     if (!this._hass || !this._config || !this._ready) return;
     if (!this._card) this._build();
-    this._target.sync(readFacts(this._hass, this._config));
-    const build = () => buildView(this._hass, this._config, this._target.pending, this._fanSpeed.pending, this._holds.held);
+    const facts = readFacts(this._hass, this._config);
+    this._target.sync(facts);
+    const reportedMode = pickMode(facts);
+    this._modeTargets.note(reportedMode, facts.climate?.target);
+    const shownTarget = () => {
+      const heldMode = this._holds.held.mode;
+      const guess = heldMode && heldMode !== reportedMode ? this._modeTargets.get(heldMode) : null;
+      return this._target.pending ?? guess;
+    };
+    const build = () => buildView(this._hass, this._config, shownTarget(), this._fanSpeed.pending, this._holds.held);
     this._view = build();
     if (this._holds.sync(this._view.actual)) this._view = build();
     this._fanSpeed.sync(this._view.levels);
