@@ -1,7 +1,7 @@
 /**
  * render-readings-face: the dial's "readings" face, for when there is nothing to set (off, or
  * fan only / dry with no fan speed to set): the room temperature big on the left and the
- * humidity big on the right, each beside its arc (render-reading-arcs). With only one
+ * humidity big on the right, inside the whole (idle) dial ring. With only one
  * reading, it sits alone in the middle. Each reading has its icon in front (thermometer,
  * water drop), the same icons as the small line of room readings.
  * In:  create(); update(el, view) with view.readout

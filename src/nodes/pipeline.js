@@ -9,7 +9,7 @@
  *      HOLDS     the user's standing picks laid over the reported mode, options and level
  *   3. PICKERS   facts + found + config -> view   (current mode, colour, face, filtered items,
  *                                                  shortcuts, fan label, gauge, ready, fan dial,
- *                                                  reading arcs, words)
+ *                                                  words)
  *   4. PARTS     view -> HA elements on screen (render/*.js, created once, updated each time)
  * To add a feature, add a node file and list it here.
  */
@@ -42,7 +42,6 @@ import { pickFanReady } from "./pick-fan-ready.js";
 import { pickFanGauge } from "./pick-fan-gauge.js";
 import { pickOptionsReady } from "./pick-options-ready.js";
 import { pickFanDial } from "./pick-fan-dial.js";
-import { pickReadingArcs } from "./pick-reading-arcs.js";
 import { applyHolds, actualPicks } from "./apply-holds.js";
 
 /** Up to this many speeds the fan picker is a row of buttons; above it, a slider with shortcuts. */
@@ -112,7 +111,6 @@ export function buildView(hass, config, pending, fanPending = null, held = {}) {
     fanOn,
     glow: config.glow,
     readout,
-    arcs: pickReadingArcs(readout, c?.unit),
     dial: !c ? { disabled: true } : face === "fan" ? {
       kind: "fan",
       min: fanDial.min,
@@ -128,8 +126,9 @@ export function buildView(hass, config, pending, fanPending = null, held = {}) {
       min: c.min,
       max: c.max,
       step: c.step,
-      value: readout?.target ?? undefined,
-      current: facts.temperature ?? c.current,
+      // On the readings face (nothing to set) the ring stays whole and idle, with no handle or marker.
+      value: face === "readings" ? undefined : readout?.target ?? undefined,
+      current: face === "readings" ? undefined : facts.temperature ?? c.current,
       mode: mode === "cool" ? "end" : "start",
       inactive: !running,
       disabled: !c.available,

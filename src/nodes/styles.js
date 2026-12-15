@@ -62,8 +62,7 @@ export const STYLES = `
   .number.target, .number.speed { width: 34cqw; text-align: center; }
   .number.target { font-size: 17cqw; }
   .number.target.decimal { font-size: 14.5cqw; }
-  /* Readings face: temperature and humidity side by side, each over its own side of the ring;
-     the humidity in the softer grey, like its arc. */
+  /* Readings face: temperature and humidity side by side, the humidity in the softer grey. */
   .number.big { font-size: 14cqw; width: 38cqw; text-align: center; }
   .number.big.hum { color: var(--secondary-text-color); }
   .face-readings .big-row { gap: 4cqw; }
@@ -90,21 +89,7 @@ export const STYLES = `
   .dial:not([data-face="controls"]) .face-controls, .dial:not([data-face="fan"]) .face-fan { transform: scale(.8); }
   .dial:not([data-face="readings"]) .face-readings { transform: translateY(18cqw) scale(.45); } /* the big reading grows up out of the small line, and sinks back into it */
   .dial:not([data-face="controls"]) .face-controls .step, .dial:not([data-face="fan"]) .face-fan .step { pointer-events: none; }
-  /* Reading arcs (readings face): the room temperature up the left side of the ring, the
-     humidity up the right side, each a quarter of the circle. They grow in after the dial turns away, and drain as it comes
-     back. Round ends like HA's ring; a fill is hidden while it is empty, so no stray dot shows. */
-  .reading-arcs { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .reading-arcs path { fill: none; stroke-width: 24; stroke-linecap: round; }
-  .reading-arcs .track { stroke: var(--control-circular-slider-background, var(--disabled-color)); opacity: 0; transition: opacity .15s ease; }
-  .reading-arcs .fill { opacity: 0; stroke-dasharray: var(--arc-length) var(--arc-length); stroke-dashoffset: calc(var(--arc-length) * (1 - var(--share, 0)));
-                        transition: stroke-dashoffset .25s ease, opacity .1s ease, stroke .4s ease; } /* leaving: gone before the drain shows its round ends */
-  .dial[data-face="readings"] .reading-arcs .track:not(.none) { opacity: var(--control-circular-slider-background-opacity, .3); transition: opacity .4s ease .15s; }
-  .dial[data-face="readings"] .reading-arcs .fill:not(.none) { opacity: 1; transition: stroke-dashoffset 1s var(--cdc-ease) .25s, opacity .2s ease .25s, stroke .4s ease; }
-  /* Two greys, like the rest of the off card: the temperature in the main text colour, the humidity in the softer one. */
-  .reading-arcs .fill.temp { stroke: var(--cdc-temp-color, var(--primary-text-color)); stroke-opacity: .75; }
-  .reading-arcs .fill.hum { stroke: var(--cdc-humidity-color, var(--secondary-text-color)); stroke-opacity: .6; }
-  .dial[data-face="readings"] .reading-arcs .fill.hum:not(.none) { transition-delay: .4s, .4s, 0s; } /* humidity follows the temperature in */
-  .dial[data-face="readings"] .dial-slider { opacity: 0; pointer-events: none; } /* a plain crossfade with the arcs, no spin */
+  .dial[data-face="readings"] .dial-slider { pointer-events: none; } /* the whole ring stays, idle: nothing to set */
 
   /* The target number gives a small nudge when it changes. */
   @keyframes cdc-bump { from { transform: translateY(-6%); opacity: .5; } to { transform: none; opacity: 1; } }

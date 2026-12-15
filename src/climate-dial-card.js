@@ -18,7 +18,6 @@ import { runCardAction } from "./nodes/act-card.js";
 import { detectGesture } from "./nodes/detect-gesture.js";
 import * as dial from "./nodes/render/render-dial.js";
 import * as centre from "./nodes/render/render-centre.js";
-import * as readingArcs from "./nodes/render/render-reading-arcs.js";
 import * as targetFace from "./nodes/render/render-target-face.js";
 import * as readingsFace from "./nodes/render/render-readings-face.js";
 import * as fanFace from "./nodes/render/render-fan-face.js";
@@ -30,12 +29,12 @@ import * as fanPicker from "./nodes/render/render-fan-picker.js";
 import * as fanStrip from "./nodes/render/render-fan-strip.js";
 import { ClimateDialCardEditor } from "./nodes/editor/editor.js";
 
-const VERSION = "0.2.27";
+const VERSION = "0.2.28";
 /** The fan picker closes itself this long after the last touch. */
 const PICKER_CLOSE_MS = 8000;
 const BUMP_MS = 250;
 /** Every part, in drawing order. Each has create(handlers) and update(element, view). */
-const PARTS = { glow, readingArcs, dial, centre, targetFace, readingsFace, fanFace, fanButton, options, modeRow, fanPicker, fanStrip };
+const PARTS = { glow, dial, centre, targetFace, readingsFace, fanFace, fanButton, options, modeRow, fanPicker, fanStrip };
 
 class ClimateDialCard extends HTMLElement {
   static getConfigElement() { return document.createElement("climate-dial-card-editor"); }
@@ -118,7 +117,7 @@ class ClimateDialCard extends HTMLElement {
     this._card = root.querySelector("ha-card");
     this._dialBox = root.querySelector(".dial");
     this._fanRow = root.querySelector(".fan-row");
-    this._dialBox.append(p.readingArcs, p.dial, p.centre);
+    this._dialBox.append(p.dial, p.centre);
     p.centre.querySelector(".faces").append(p.targetFace, p.readingsFace, p.fanFace);
     root.querySelector(".body").append(p.fanPicker);
     this._fanRow.prepend(p.fanButton);
