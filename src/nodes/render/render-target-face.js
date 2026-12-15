@@ -35,6 +35,7 @@ export function update(el, view) {
   const r = view.readout;
   if (!r) return;
   el.querySelector(".target .value").textContent = r.targetText;
+  el.querySelector(".target").classList.toggle("decimal", String(r.targetText).includes("."));
   el.querySelector(".target .unit").textContent = r.unit;
   setLineItem(el.querySelector(".temp"), r.current == null ? null : `${r.current}°`);
   setLineItem(el.querySelector(".hum"), r.humidity == null ? null : `${Math.round(r.humidity)}%`);

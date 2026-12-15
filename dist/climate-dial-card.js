@@ -700,10 +700,12 @@ var STYLES = `
   .number { position: relative; top: .03em; line-height: 1; font-weight: 400; white-space: nowrap; } /* digits sit a touch high in their line box; the nudge puts their middle on the buttons' middle */
   .number::before, .number .unit { font-size: .36em; vertical-align: top; line-height: 1.5; }
   .number::before { content: "\xB0"; visibility: hidden; } /* balances the unit so the digits sit dead centre */
-  /* The target and the fan speed share one fixed-width slot, wide enough for "22.5\xB0", so \u2212 and +
-     sit in the same place on every face and never move as the number changes. */
-  .number.target, .number.speed { width: 38cqw; text-align: center; }
+  /* The target and the fan speed share one fixed-width slot, sized for a whole-degree target
+     ("22\xB0"), so \u2212 and + sit in the same place on every face and never move as the number changes.
+     A target with a decimal ("22.5\xB0") is set a little smaller to fit the same slot. */
+  .number.target, .number.speed { width: 34cqw; text-align: center; }
   .number.target { font-size: 17cqw; }
+  .number.target.decimal { font-size: 14.5cqw; }
   .number.big { font-size: 20cqw; }
   .number.speed { font-size: 17cqw; }
   .number.speed::before { content: none; }
@@ -1095,6 +1097,7 @@ function update3(el, view) {
   const r = view.readout;
   if (!r) return;
   el.querySelector(".target .value").textContent = r.targetText;
+  el.querySelector(".target").classList.toggle("decimal", String(r.targetText).includes("."));
   el.querySelector(".target .unit").textContent = r.unit;
   setLineItem(el.querySelector(".temp"), r.current == null ? null : `${r.current}\xB0`);
   setLineItem(el.querySelector(".hum"), r.humidity == null ? null : `${Math.round(r.humidity)}%`);
@@ -1672,7 +1675,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.15";
+var VERSION = "0.2.16";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };

@@ -54,10 +54,12 @@ export const STYLES = `
   .number { position: relative; top: .03em; line-height: 1; font-weight: 400; white-space: nowrap; } /* digits sit a touch high in their line box; the nudge puts their middle on the buttons' middle */
   .number::before, .number .unit { font-size: .36em; vertical-align: top; line-height: 1.5; }
   .number::before { content: "°"; visibility: hidden; } /* balances the unit so the digits sit dead centre */
-  /* The target and the fan speed share one fixed-width slot, wide enough for "22.5°", so − and +
-     sit in the same place on every face and never move as the number changes. */
-  .number.target, .number.speed { width: 38cqw; text-align: center; }
+  /* The target and the fan speed share one fixed-width slot, sized for a whole-degree target
+     ("22°"), so − and + sit in the same place on every face and never move as the number changes.
+     A target with a decimal ("22.5°") is set a little smaller to fit the same slot. */
+  .number.target, .number.speed { width: 34cqw; text-align: center; }
   .number.target { font-size: 17cqw; }
+  .number.target.decimal { font-size: 14.5cqw; }
   .number.big { font-size: 20cqw; }
   .number.speed { font-size: 17cqw; }
   .number.speed::before { content: none; }
