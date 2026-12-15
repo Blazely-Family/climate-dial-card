@@ -1301,6 +1301,7 @@ function fillDefaults(config, found) {
     data[`shortcut_${i + 1}_level`] = String(s.level);
   });
   delete data.shortcuts;
+  data.glow = config.glow !== false;
   return data;
 }
 function tidy(data, found) {
@@ -1325,6 +1326,7 @@ function tidy(data, found) {
   }
   if (shortcuts.length) out.shortcuts = shortcuts;
   else delete out.shortcuts;
+  if (out.glow !== false) delete out.glow;
   delete out.level_display;
   for (const key of Object.keys(out)) if (out[key] === "" || out[key] == null) delete out[key];
   return out;
@@ -1342,6 +1344,7 @@ var LABELS = {
   modes: "Mode buttons to show",
   options: "Option buttons to show",
   levels: "Fan levels to show",
+  glow: "Glow in the mode colour while running (turn off if your theme already colours active cards)",
   shortcut_1_name: "Shortcut 1 name",
   shortcut_1_level: "Shortcut 1 speed",
   shortcut_2_name: "Shortcut 2 name",
@@ -1368,7 +1371,8 @@ function buildSchema(found) {
       { name: "temperature_entity", selector: { entity: { domain: "sensor", device_class: "temperature" } } }
     ] }
   ];
-  if (show.length) schema.push({ type: "expandable", flatten: true, title: "What to show", schema: show });
+  show.push({ name: "glow", selector: { boolean: {} } });
+  schema.push({ type: "expandable", flatten: true, title: "What to show", schema: show });
   if (levels.length) {
     schema.push({
       type: "expandable",
@@ -1430,7 +1434,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.4";
+var VERSION = "0.2.5";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };

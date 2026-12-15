@@ -20,6 +20,7 @@ export const LABELS = {
   modes: "Mode buttons to show",
   options: "Option buttons to show",
   levels: "Fan levels to show",
+  glow: "Glow in the mode colour while running (turn off if your theme already colours active cards)",
   shortcut_1_name: "Shortcut 1 name", shortcut_1_level: "Shortcut 1 speed",
   shortcut_2_name: "Shortcut 2 name", shortcut_2_level: "Shortcut 2 speed",
   shortcut_3_name: "Shortcut 3 name", shortcut_3_level: "Shortcut 3 speed",
@@ -45,7 +46,8 @@ export function buildSchema(found) {
       { name: "temperature_entity", selector: { entity: { domain: "sensor", device_class: "temperature" } } },
     ] },
   ];
-  if (show.length) schema.push({ type: "expandable", flatten: true, title: "What to show", schema: show });
+  show.push({ name: "glow", selector: { boolean: {} } });
+  schema.push({ type: "expandable", flatten: true, title: "What to show", schema: show });
   if (levels.length) {
     schema.push({ type: "expandable", name: "level_names", title: "Fan level names (blank = default)",
       schema: levels.map((l) => ({ name: l.key, selector: { text: {} } })) });

@@ -41,3 +41,11 @@ test("shortcuts round-trip through the flat editor fields", () => {
   assert.deepEqual(out.shortcuts, [{ name: "Quiet", level: "Low" }, { name: "Max", level: "High" }]);
   assert.ok(!Object.keys(out).some((k) => k.startsWith("shortcut_")));
 });
+
+test("glow shows as on by default and is only saved when turned off", () => {
+  assert.equal(fillDefaults({ entity: "climate.hall_ac" }, found).glow, true);
+  const off = fillDefaults({ entity: "climate.hall_ac", glow: false }, found);
+  assert.equal(off.glow, false);
+  assert.deepEqual(tidy(off, found), { entity: "climate.hall_ac", glow: false });
+  assert.deepEqual(tidy(fillDefaults({ entity: "climate.hall_ac" }, found), found), { entity: "climate.hall_ac" });
+});

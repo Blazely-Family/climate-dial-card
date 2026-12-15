@@ -1,6 +1,7 @@
 /**
- * editor-tidy: keeps the saved config short. Shows every list "all ticked" when it isn't set,
- * and drops lists that are all ticked and level names left blank when saving.
+ * editor-tidy: keeps the saved config short. Shows every list "all ticked" (and the glow on)
+ * when it isn't set, and drops lists that are all ticked, a glow left on and level names left
+ * blank when saving.
  * In:  fillDefaults(config, found) -> data for the form
  *      tidy(data, found)           -> config to save
  *      Shortcuts are saved as config.shortcuts = [{ name, level }] but edited as flat fields
@@ -22,6 +23,7 @@ export function fillDefaults(config, found) {
     data[`shortcut_${i + 1}_level`] = String(s.level);
   });
   delete data.shortcuts;
+  data.glow = config.glow !== false;
   return data;
 }
 
@@ -45,6 +47,7 @@ export function tidy(data, found) {
     delete out[`shortcut_${n}_level`];
   }
   if (shortcuts.length) out.shortcuts = shortcuts; else delete out.shortcuts;
+  if (out.glow !== false) delete out.glow; // on is the default
   delete out.level_display; // retired setting: fan levels always show as words
   for (const key of Object.keys(out)) if (out[key] === "" || out[key] == null) delete out[key];
   return out;
