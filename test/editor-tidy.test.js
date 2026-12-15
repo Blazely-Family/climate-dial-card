@@ -68,3 +68,10 @@ test("option names and icons round-trip through the flat editor fields", () => {
   assert.equal(cleared.option_names, undefined);
   assert.equal(cleared.option_icons, undefined);
 });
+
+test("target step shows as text in the editor and is saved as a number", () => {
+  const data = fillDefaults({ entity: "climate.hall_ac", target_step: 1 }, found);
+  assert.equal(data.target_step, "1");
+  assert.equal(tidy({ ...data, target_step: "1" }, found).target_step, 1);
+  assert.equal("target_step" in tidy({ ...data, target_step: "" }, found), false, "blank = the device's own");
+});

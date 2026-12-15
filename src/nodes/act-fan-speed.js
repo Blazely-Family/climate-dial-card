@@ -1,10 +1,11 @@
 /**
  * act-fan-speed: the fan speed control behind the dial and its − / + buttons when the dial
- * shows the fan (the "fan" face). Works in speed numbers 1..N (N = how many speeds, Auto not
- * counted). Shows a new speed at once ("pending") and picks the level once the presses stop.
+ * shows the fan (the "fan" face). Works in speed numbers 1..N (N = how many speeds), with 0
+ * meaning Auto on devices that have it: − from speed 1 goes to Auto, + from Auto goes to 1.
+ * Shows a new speed at once ("pending") and picks the level once the presses stop.
  * In:  createFanSpeedControl(onChange) -> control; onChange() is called whenever pending changes
  * Out: control = {
- *        pending,                       // speed number or null
+ *        pending,                       // speed number (0 = Auto) or null
  *        nudge(hass, levels, steps),    // − / + : move by whole speeds, pick after a pause
  *        preview(speed),                // dial being dragged: show only
  *        commit(hass, levels, speed),   // dial let go: pick now
@@ -15,6 +16,13 @@ const SEND_AFTER_MS = 700;
 const FORGET_AFTER_MS = 5000;
 
 const speedsOf = (levels) => levels.items.filter((l) => !l.auto);
+const autoOf = (levels) => levels.items.find((l) => l.auto) || null;
+/** The lowest speed number − can reach: 0 (Auto) when the device has Auto, else 1. */
+export function lowestSpeed(levels) {
+  return levels && autoOf(levels) ? 0 : 1;
+}
+/** The level a speed number stands for: Auto for 0, else that speed. */
+const levelAt = (levels, speed) => (speed === 0 ? autoOf(levels) : speedsOf(levels)[speed - 1]);
 /** The current speed number, or 0 for Auto / nothing. */
 export function currentSpeed(levels) {
   const cur = levels?.currentItem;
@@ -34,7 +42,7 @@ export function createFanSpeedControl(onChange) {
   const sendNow = (hass, levels) => {
     clearTimeout(sendTimer);
     sendTimer = null;
-    const level = speedsOf(levels)[pending - 1];
+    const level = levelAt(levels, pending);
     if (level) level.run(hass);
     forgetLater();
   };
@@ -45,8 +53,8 @@ export function createFanSpeedControl(onChange) {
       if (!levels) return;
       const count = speedsOf(levels).length;
       const base = pending ?? currentSpeed(levels);
-      const next = Math.min(count, Math.max(1, base + steps));
-      if (next === base) return;
+      const next = Math.min(count, Math.max(lowestSpeed(levels), base + steps));
+      if (next === base || (steps < 0 && next > base)) return;
       set(next);
       clearTimeout(sendTimer);
       sendTimer = setTimeout(() => sendNow(hass, levels), SEND_AFTER_MS);

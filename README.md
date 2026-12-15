@@ -12,7 +12,7 @@ It is built from Home Assistant's own controls: the thermostat dial, the select 
   - **Readings** (off, fan only, dry): the room temperature big, humidity underneath. The dial fades out, since there is nothing to set.
   - Switching between the two is animated. With "reduce motion" set on the device, it switches instantly.
 - **Fan row** (under the dial): a fan button with a fan icon and the speed as a small wedge that fills up, like a volume ramp (or the word "Auto" or "Off" when there is no speed to show), then the option toggles: swing, reverse, fan presets such as sleep, and climate presets such as eco. A lit option takes the option colour. The wedge and the word share one fixed-width slot, so nothing shifts when one replaces the other. While the device is off the whole row is disabled, and an option the device still reports as on keeps its filled button in grey.
-- **Fan on the dial:** when there is no temperature to set but the fan is running (fan only, dry), the ring sets the fan speed instead: drag it, or use − and + in the middle, which shows the speed as a number from 1 up, even for devices that name their speeds ("Mid", "Medium low"), or "Auto". The target and the speed share one fixed-width slot (a target with a decimal is set a little smaller to fit), so − and + sit in the same place on every face. The room temperature and humidity stay on the small line in the ring's gap.
+- **Fan on the dial:** when there is no temperature to set but the fan is running (fan only, dry), the ring sets the fan speed instead: drag it, or use − and + in the middle, which shows the speed as a number from 1 up, even for devices that name their speeds ("Mid", "Medium low"), or "Auto". A device with Auto gets one more stop below 1: − from speed 1 (or the very start of the ring) picks Auto. The target and the speed share one fixed-width slot (a target with a decimal is set a little smaller to fit), so − and + sit in the same place on every face. The room temperature and humidity stay on the small line in the ring's gap.
 - **Fan picker:** pressing the fan button opens the picker in the fan row's place (only while the fan is running; when the device is off the button just reads "Off"). The dial always stays put. Up to 3 speeds are plain buttons in the fan row. More speeds get Auto plus three shortcuts where the fan row was, and HA's slider with one detent per speed plus the ✕ at the very bottom where the mode row was, and a one-line readout ("Fan 5 of 10") in the open bottom of the dial. The last shortcut is always the top speed (Low / Med / High, or Low / Med / Max on a device whose speeds go past "high"). It closes on the ✕, on a button pick, or 8 seconds after the last touch.
 - **Mode row** (bottom): one button per mode (Off, Fan, Cool, Heat …).
 - **Glow:** a soft inner glow in the mode colour while the device runs. Set `glow: false` if your theme already colours active cards, so the two don't stack.
@@ -60,6 +60,7 @@ shortcuts:                           # optional: the buttons under the fan slide
   - { name: Quiet, level: "10" }
   - { name: Normal, level: "50" }
   - { name: Max, level: "100" }
+target_step: 1                       # optional: the card's own target step, for devices that claim 0.5 but only keep whole degrees
 glow: false                          # optional: turn the card's own glow off (default on)
 double_tap_action: { action: more-info }
 ```
@@ -96,6 +97,7 @@ hass + config
    │
    ▼  1. READERS  (read-*.js)            entity states  → plain facts
    │     read-climate, read-fan, read-power, read-humidity, read-temperature
+   │     then ADJUSTERS: apply-target-step (card settings that override what the device says)
    ▼  2. SOURCES  (modes/, levels/, options/)   facts → what the device offers
    │     each file: detect(facts) → items, each item knows its own service call
    ▼  3. PICKERS  (pick-*.js)            facts + settings → view
@@ -112,6 +114,7 @@ hass + config
 | `src/climate-dial-card.js` | the card element: builds the parts once, runs the pipeline on each update, routes presses |
 | `src/nodes/pipeline.js` | wiring only |
 | `src/nodes/read-*.js` | turn one entity into plain facts |
+| `src/nodes/apply-*.js` | card settings that override a fact (e.g. the target step) |
 | `src/nodes/modes/*.js` | mode buttons: the climate's own modes, and a Fan mode for devices with a separate fan |
 | `src/nodes/levels/*.js` | fan levels: from climate fan modes, or from a fan entity's speeds |
 | `src/nodes/options/*.js` | one file per kind of toggle: fan swing, climate swing, direction, fan presets, climate presets |

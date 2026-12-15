@@ -1,6 +1,7 @@
 /**
  * pipeline: the wiring. Lists which node runs at each stage; no logic of its own.
  *   1. READERS   hass + config  -> facts           (each reader fills one key)
+ *      ADJUSTERS facts + config -> facts           (card settings that override what a device says)
  *   2. SOURCES   facts          -> what the device offers
  *        MODE_SOURCES   -> mode buttons        (all lists joined)
  *        LEVEL_SOURCES  -> fan levels          (first source that answers wins)
@@ -15,6 +16,7 @@ import { readFan } from "./read-fan.js";
 import { readPower } from "./read-power.js";
 import { readHumidity } from "./read-humidity.js";
 import { readTemperature } from "./read-temperature.js";
+import { applyTargetStep } from "./apply-target-step.js";
 import * as climateModes from "./modes/climate-modes.js";
 import * as fanOnlyMode from "./modes/fan-only-mode.js";
 import * as climateFanModes from "./levels/climate-fan-modes.js";
@@ -40,6 +42,7 @@ import { pickFanDial } from "./pick-fan-dial.js";
 export const MAX_BUTTON_SPEEDS = 3;
 
 export const READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature };
+export const ADJUSTERS = { climate: applyTargetStep };
 
 export const MODE_SOURCES = [climateModes, fanOnlyMode];
 export const LEVEL_SOURCES = [climateFanModes, fanSpeeds];
@@ -49,6 +52,7 @@ export const OPTION_SOURCES = [fanSwing, climateSwing, fanDirection, fanPresets,
 export function readFacts(hass, config) {
   const facts = {};
   for (const [key, read] of Object.entries(READERS)) facts[key] = read(hass, config);
+  for (const [key, adjust] of Object.entries(ADJUSTERS)) facts[key] = adjust(facts[key], config);
   return facts;
 }
 

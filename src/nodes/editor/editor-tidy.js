@@ -35,6 +35,7 @@ export function fillDefaults(config, found) {
     delete data[key];
   }
   data.glow = config.glow !== false;
+  if (config.target_step != null) data.target_step = String(config.target_step);
   return data;
 }
 
@@ -68,6 +69,7 @@ export function tidy(data, found) {
     if (Object.keys(map).length) out[key] = map; else delete out[key];
   }
   if (out.glow !== false) delete out.glow; // on is the default
+  if (out.target_step != null && out.target_step !== "") out.target_step = Number(out.target_step); // saved as a number
   delete out.level_display; // retired setting: fan levels always show as words
   for (const key of Object.keys(out)) if (out[key] === "" || out[key] == null) delete out[key];
   return out;

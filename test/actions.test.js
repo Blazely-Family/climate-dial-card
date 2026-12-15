@@ -87,4 +87,19 @@ test("fan speed control: − / + step through speeds and pick one after the pres
   assert.equal(c.pending, null);
   c.commit(null, levels, 2);
   assert.deepEqual(picked, [3, 2]);
+  levels.currentItem = levels.items[2];
+  c.sync(levels);
+  c.nudge(null, levels, -1);
+  c.nudge(null, levels, -1); // from speed 1, − goes to Auto
+  c.nudge(null, levels, -1); // nothing below Auto
+  assert.equal(c.pending, 0);
+  await new Promise((r) => setTimeout(r, 800));
+  assert.deepEqual(picked, [3, 2, "auto"]);
+});
+
+test("target step: the card can set its own step (whole degrees)", async () => {
+  const { applyTargetStep } = await import("../src/nodes/apply-target-step.js");
+  assert.equal(applyTargetStep({ step: 0.5, min: 7 }, { target_step: 1 }).step, 1);
+  assert.equal(applyTargetStep({ step: 0.5 }, {}).step, 0.5, "unset keeps the device's own");
+  assert.equal(applyTargetStep(null, { target_step: 1 }), null);
 });

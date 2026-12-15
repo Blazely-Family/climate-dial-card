@@ -100,11 +100,13 @@ test("fan face: the ring runs over the speeds and the middle shows the speed", (
   const v = buildView(hassWith(states), heaterConfig, null);
   assert.equal(v.face, "fan");
   assert.equal(v.dial.kind, "fan");
-  assert.deepEqual([v.dial.min, v.dial.max, v.dial.step, v.dial.value], [1, 10, 1, 3]);
+  assert.deepEqual([v.dial.min, v.dial.max, v.dial.step, v.dial.value], [0, 10, 1, 3], "a device with Auto gets a stop below 1");
   assert.equal(v.fanDial.text, "3");
   const auto = buildView(hassWith(fanHeater), heaterConfig, null);
   assert.equal(auto.fanDial.text, "Auto");
-  assert.equal(auto.dial.value, undefined);
+  assert.equal(auto.dial.value, 0, "Auto sits at the ring's start");
+  assert.equal(auto.fanDial.canLower, false);
+  assert.equal(buildView(hassWith(states), heaterConfig, null, 0).fanDial.text, "Auto", "− from 1 shows Auto at once");
   assert.equal(buildView(hassWith(states), heaterConfig, null, 7).fanDial.text, "7", "a pending speed shows at once");
   const named = structuredClone(manySpeeds);
   named["climate.attic_ac"].state = "fan_only";

@@ -86,6 +86,13 @@ function readTemperature(hass, config) {
   return Number.isNaN(value) ? null : value;
 }
 
+// src/nodes/apply-target-step.js
+function applyTargetStep(climate, config) {
+  const step = Number(config.target_step);
+  if (!climate || !(step > 0)) return climate;
+  return { ...climate, step };
+}
+
 // src/nodes/modes/climate-modes.js
 var climate_modes_exports = {};
 __export(climate_modes_exports, {
@@ -509,6 +516,11 @@ function pickOptionsReady(running) {
 var SEND_AFTER_MS = 700;
 var FORGET_AFTER_MS = 5e3;
 var speedsOf = (levels) => levels.items.filter((l) => !l.auto);
+var autoOf = (levels) => levels.items.find((l) => l.auto) || null;
+function lowestSpeed(levels) {
+  return levels && autoOf(levels) ? 0 : 1;
+}
+var levelAt = (levels, speed) => speed === 0 ? autoOf(levels) : speedsOf(levels)[speed - 1];
 function currentSpeed(levels) {
   const cur = levels?.currentItem;
   return cur && !cur.auto ? speedsOf(levels).indexOf(cur) + 1 : 0;
@@ -530,7 +542,7 @@ function createFanSpeedControl(onChange) {
   const sendNow = (hass, levels) => {
     clearTimeout(sendTimer);
     sendTimer = null;
-    const level = speedsOf(levels)[pending - 1];
+    const level = levelAt(levels, pending);
     if (level) level.run(hass);
     forgetLater();
   };
@@ -542,8 +554,8 @@ function createFanSpeedControl(onChange) {
       if (!levels) return;
       const count = speedsOf(levels).length;
       const base = pending ?? currentSpeed(levels);
-      const next = Math.min(count, Math.max(1, base + steps));
-      if (next === base) return;
+      const next = Math.min(count, Math.max(lowestSpeed(levels), base + steps));
+      if (next === base || steps < 0 && next > base) return;
       set(next);
       clearTimeout(sendTimer);
       sendTimer = setTimeout(() => sendNow(hass, levels), SEND_AFTER_MS);
@@ -568,16 +580,19 @@ function createFanSpeedControl(onChange) {
 function pickFanDial(levels, pending) {
   const speeds = levels ? levels.items.filter((l) => !l.auto) : [];
   if (speeds.length < 2) return null;
+  const min = lowestSpeed(levels);
   const speed = pending ?? currentSpeed(levels);
-  const word = levels.currentItem ? levels.currentItem.name : "\u2013";
+  const auto = levels.items.find((l) => l.auto);
+  const onAuto = Boolean(auto) && (pending === 0 || pending == null && Boolean(levels.currentItem?.auto));
+  const word = onAuto ? auto.name : levels.currentItem ? levels.currentItem.name : "\u2013";
   const text = speed > 0 ? String(speed) : word;
   return {
-    min: 1,
+    min,
     max: speeds.length,
-    value: speed > 0 ? speed : void 0,
+    value: speed > 0 ? speed : onAuto ? 0 : void 0,
     text,
     numeric: /^\d+$/.test(text),
-    canLower: speed > 1,
+    canLower: speed > min,
     canRaise: speed < speeds.length
   };
 }
@@ -585,12 +600,14 @@ function pickFanDial(levels, pending) {
 // src/nodes/pipeline.js
 var MAX_BUTTON_SPEEDS = 3;
 var READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature };
+var ADJUSTERS = { climate: applyTargetStep };
 var MODE_SOURCES = [climate_modes_exports, fan_only_mode_exports];
 var LEVEL_SOURCES = [climate_fan_modes_exports, fan_speeds_exports];
 var OPTION_SOURCES = [fan_swing_exports, climate_swing_exports, fan_direction_exports, fan_presets_exports, climate_presets_exports];
 function readFacts(hass, config) {
   const facts = {};
   for (const [key, read] of Object.entries(READERS)) facts[key] = read(hass, config);
+  for (const [key, adjust] of Object.entries(ADJUSTERS)) facts[key] = adjust(facts[key], config);
   return facts;
 }
 function findOffers(facts) {
@@ -1517,6 +1534,7 @@ function fillDefaults(config, found) {
     delete data[key];
   }
   data.glow = config.glow !== false;
+  if (config.target_step != null) data.target_step = String(config.target_step);
   return data;
 }
 function tidy(data, found) {
@@ -1552,6 +1570,7 @@ function tidy(data, found) {
     else delete out[key];
   }
   if (out.glow !== false) delete out.glow;
+  if (out.target_step != null && out.target_step !== "") out.target_step = Number(out.target_step);
   delete out.level_display;
   for (const key of Object.keys(out)) if (out[key] === "" || out[key] == null) delete out[key];
   return out;
@@ -1569,6 +1588,7 @@ var LABELS = {
   modes: "Mode buttons to show",
   options: "Option buttons to show",
   levels: "Fan levels to show",
+  target_step: "Target steps (leave blank for the device's own)",
   glow: "Glow in the mode colour while running (turn off if your theme already colours active cards)",
   shortcut_1_name: "Shortcut 1 name",
   shortcut_1_level: "Shortcut 1 speed",
@@ -1596,6 +1616,7 @@ function buildSchema(found) {
       { name: "temperature_entity", selector: { entity: { domain: "sensor", device_class: "temperature" } } }
     ] }
   ];
+  show.push({ name: "target_step", selector: { select: { mode: "dropdown", options: [{ value: "1", label: "Whole degrees" }, { value: "0.5", label: "Half degrees" }, { value: "0.1", label: "Tenths" }] } } });
   show.push({ name: "glow", selector: { boolean: {} } });
   schema.push({ type: "expandable", flatten: true, title: "What to show", schema: show });
   if (levels.length) {
@@ -1675,7 +1696,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.16";
+var VERSION = "0.2.17";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };

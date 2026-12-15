@@ -21,6 +21,7 @@ export const LABELS = {
   modes: "Mode buttons to show",
   options: "Option buttons to show",
   levels: "Fan levels to show",
+  target_step: "Target steps (leave blank for the device's own)",
   glow: "Glow in the mode colour while running (turn off if your theme already colours active cards)",
   shortcut_1_name: "Shortcut 1 name", shortcut_1_level: "Shortcut 1 speed",
   shortcut_2_name: "Shortcut 2 name", shortcut_2_level: "Shortcut 2 speed",
@@ -47,6 +48,7 @@ export function buildSchema(found) {
       { name: "temperature_entity", selector: { entity: { domain: "sensor", device_class: "temperature" } } },
     ] },
   ];
+  show.push({ name: "target_step", selector: { select: { mode: "dropdown", options: [{ value: "1", label: "Whole degrees" }, { value: "0.5", label: "Half degrees" }, { value: "0.1", label: "Tenths" }] } } });
   show.push({ name: "glow", selector: { boolean: {} } });
   schema.push({ type: "expandable", flatten: true, title: "What to show", schema: show });
   if (levels.length) {
