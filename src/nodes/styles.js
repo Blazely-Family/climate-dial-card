@@ -58,7 +58,9 @@ export const STYLES = `
   .number.big { font-size: 20cqw; }
   .number.speed { font-size: 17cqw; min-width: 27cqw; }
   .number.speed::before { content: none; }
-  .number.speed.word { font-size: clamp(14px, 8cqw, 20px); font-weight: 500; }
+  /* A named speed ("Medium high") gets the whole gap between − and +, and breaks onto a second
+     line at its space rather than pushing the buttons apart. */
+  .number.speed.word { font-size: clamp(13px, 7.5cqw, 19px); font-weight: 500; width: 40cqw; min-width: 0; white-space: normal; text-align: center; line-height: 1.1; top: 0; }
   /* − and +: square, the same height as the card's rows where the dial has room (18.5% of its width keeps
      − 22.0 + inside the ring), smaller on a narrow card. Same corner radius as the rows. */
   .step { pointer-events: auto; flex: none; width: min(var(--cdc-row-height), 18.5cqw); height: min(var(--cdc-row-height), 18.5cqw); --control-button-border-radius: var(--cdc-radius); --control-button-padding: 0; --mdc-icon-size: clamp(16px, 9cqw, 22px); }

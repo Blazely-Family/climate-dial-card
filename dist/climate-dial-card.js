@@ -704,7 +704,9 @@ var STYLES = `
   .number.big { font-size: 20cqw; }
   .number.speed { font-size: 17cqw; min-width: 27cqw; }
   .number.speed::before { content: none; }
-  .number.speed.word { font-size: clamp(14px, 8cqw, 20px); font-weight: 500; }
+  /* A named speed ("Medium high") gets the whole gap between \u2212 and +, and breaks onto a second
+     line at its space rather than pushing the buttons apart. */
+  .number.speed.word { font-size: clamp(13px, 7.5cqw, 19px); font-weight: 500; width: 40cqw; min-width: 0; white-space: normal; text-align: center; line-height: 1.1; top: 0; }
   /* \u2212 and +: square, the same height as the card's rows where the dial has room (18.5% of its width keeps
      \u2212 22.0 + inside the ring), smaller on a narrow card. Same corner radius as the rows. */
   .step { pointer-events: auto; flex: none; width: min(var(--cdc-row-height), 18.5cqw); height: min(var(--cdc-row-height), 18.5cqw); --control-button-border-radius: var(--cdc-radius); --control-button-padding: 0; --mdc-icon-size: clamp(16px, 9cqw, 22px); }
@@ -1666,7 +1668,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.13";
+var VERSION = "0.2.14";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };
