@@ -75,6 +75,7 @@ export const STYLES = `
   .fan-row:not(.split) .fan-button { flex: 1; }
   .fan-button .label { display: inline-flex; align-items: center; justify-content: center; gap: 2px; max-width: 100%; box-sizing: border-box; padding: 0 6px 0 10px; font-size: 14px; font-weight: 500; }
   .fan-button .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fan-button .fan-icon { flex: none; margin-inline-end: 4px; --mdc-icon-size: 20px; }
   .fan-button .chevron { flex: none; --mdc-icon-size: 18px; color: var(--secondary-text-color); transition: transform .35s var(--cdc-ease); }
   .fan-button.open .chevron { transform: rotate(180deg); }
   .fan-button.idle { pointer-events: none; --control-button-icon-color: var(--secondary-text-color); } /* fan off: nothing to pick */

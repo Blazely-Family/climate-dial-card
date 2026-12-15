@@ -23,7 +23,7 @@ import * as fanPicker from "./nodes/render/render-fan-picker.js";
 import * as fanStrip from "./nodes/render/render-fan-strip.js";
 import { ClimateDialCardEditor } from "./nodes/editor/editor.js";
 
-const VERSION = "0.2.2";
+const VERSION = "0.2.3";
 /** The fan picker closes itself this long after the last touch. */
 const PICKER_CLOSE_MS = 8000;
 const BUMP_MS = 250;

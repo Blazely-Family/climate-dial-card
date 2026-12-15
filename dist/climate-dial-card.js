@@ -475,7 +475,7 @@ function pickShortcuts(levels, config) {
 function pickFanLabel(levels, fanOn) {
   if (!levels) return null;
   const cur = levels.currentItem;
-  return `Fan ${fanOn && cur ? cur.name : "Off"}`;
+  return fanOn && cur ? cur.name : "Off";
 }
 
 // src/nodes/pick-fan-ready.js
@@ -606,6 +606,7 @@ var STYLES = `
   .fan-row:not(.split) .fan-button { flex: 1; }
   .fan-button .label { display: inline-flex; align-items: center; justify-content: center; gap: 2px; max-width: 100%; box-sizing: border-box; padding: 0 6px 0 10px; font-size: 14px; font-weight: 500; }
   .fan-button .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fan-button .fan-icon { flex: none; margin-inline-end: 4px; --mdc-icon-size: 20px; }
   .fan-button .chevron { flex: none; --mdc-icon-size: 18px; color: var(--secondary-text-color); transition: transform .35s var(--cdc-ease); }
   .fan-button.open .chevron { transform: rotate(180deg); }
   .fan-button.idle { pointer-events: none; --control-button-icon-color: var(--secondary-text-color); } /* fan off: nothing to pick */
@@ -999,6 +1000,10 @@ function create5(handlers) {
   el.className = "fan-button";
   el.dataset.control = "fan-button";
   el.innerHTML = `<span class="label"><span class="text"></span></span>`;
+  const fan = document.createElement("ha-svg-icon");
+  fan.className = "fan-icon";
+  fan.path = MODE_ICONS.fan_only;
+  el.querySelector(".label").prepend(fan);
   const chevron = document.createElement("ha-svg-icon");
   chevron.className = "chevron";
   chevron.path = ICONS.chevronDown;
@@ -1013,7 +1018,7 @@ function update5(el, view) {
   el.hidden = !view.levels;
   if (el.hidden) return;
   el.querySelector(".text").textContent = view.fanLabel;
-  el.label = view.fanLabel;
+  el.label = `Fan ${view.fanLabel}`;
   el.disabled = view.dial.disabled;
   el.classList.toggle("idle", !view.fanReady);
 }
@@ -1390,7 +1395,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.2";
+var VERSION = "0.2.3";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };

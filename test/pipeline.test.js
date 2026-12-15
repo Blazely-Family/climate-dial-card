@@ -107,11 +107,11 @@ test("3 speeds are buttons; 4 or more get the slider", () => {
 });
 
 test("fan button says the level in words, and Off when the fan is not running", () => {
-  assert.equal(buildView(hassWith(ducted), { entity: "climate.hall_ac" }, null).fanLabel, "Fan Mid");
-  assert.equal(buildView(hassWith(fanHeater), heaterConfig, null).fanLabel, "Fan Auto");
+  assert.equal(buildView(hassWith(ducted), { entity: "climate.hall_ac" }, null).fanLabel, "Mid");
+  assert.equal(buildView(hassWith(fanHeater), heaterConfig, null).fanLabel, "Auto");
   const states = structuredClone(fanHeater);
   states["fan.study_heater"].state = "off";
-  assert.equal(buildView(hassWith(states), heaterConfig, null).fanLabel, "Fan Off");
+  assert.equal(buildView(hassWith(states), heaterConfig, null).fanLabel, "Off");
   assert.equal(buildView(hassWith(panelHeater), { entity: "climate.den_panel" }, null).fanLabel, null);
 });
 
