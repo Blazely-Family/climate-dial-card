@@ -598,7 +598,8 @@ function pickFanDial(levels, pending) {
 }
 
 // src/nodes/pick-reading-arcs.js
-var SCALES = { "\xB0F": { low: 50, high: 95 }, "\xB0C": { low: 10, high: 35 } };
+var SCALES = { "\xB0F": { low: 61, high: 82 }, "\xB0C": { low: 16, high: 28 } };
+var HUMIDITY = { low: 30, high: 70 };
 var share = (v, low, high) => Math.min(1, Math.max(0, (v - low) / (high - low)));
 function pickReadingArcs(readout, unit) {
   if (!readout) return { temp: null, hum: null };
@@ -607,7 +608,7 @@ function pickReadingArcs(readout, unit) {
   const h = readout.humidity;
   return {
     temp: t == null ? null : { share: share(t, s.low, s.high) },
-    hum: h == null ? null : { share: share(h, 0, 100) }
+    hum: h == null ? null : { share: share(h, HUMIDITY.low, HUMIDITY.high) }
   };
 }
 
@@ -776,7 +777,7 @@ var STYLES = `
   .reading-arcs .fill.temp { stroke: var(--cdc-temp-color, var(--primary-text-color)); stroke-opacity: .75; }
   .reading-arcs .fill.hum { stroke: var(--cdc-humidity-color, var(--secondary-text-color)); stroke-opacity: .6; }
   .dial[data-face="readings"] .reading-arcs .fill.hum:not(.none) { transition-delay: .4s, .4s, 0s; } /* humidity follows the temperature in */
-  .dial[data-face="readings"] .dial-slider { opacity: 0; transform: scale(.9) rotate(-24deg); pointer-events: none; }
+  .dial[data-face="readings"] .dial-slider { opacity: 0; pointer-events: none; } /* a plain crossfade with the arcs, no spin */
 
   /* The target number gives a small nudge when it changes. */
   @keyframes cdc-bump { from { transform: translateY(-6%); opacity: .5; } to { transform: none; opacity: 1; } }
@@ -1774,7 +1775,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.21";
+var VERSION = "0.2.22";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, readingArcs: render_reading_arcs_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };

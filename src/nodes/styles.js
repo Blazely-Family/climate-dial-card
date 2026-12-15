@@ -98,7 +98,7 @@ export const STYLES = `
   .reading-arcs .fill.temp { stroke: var(--cdc-temp-color, var(--primary-text-color)); stroke-opacity: .75; }
   .reading-arcs .fill.hum { stroke: var(--cdc-humidity-color, var(--secondary-text-color)); stroke-opacity: .6; }
   .dial[data-face="readings"] .reading-arcs .fill.hum:not(.none) { transition-delay: .4s, .4s, 0s; } /* humidity follows the temperature in */
-  .dial[data-face="readings"] .dial-slider { opacity: 0; transform: scale(.9) rotate(-24deg); pointer-events: none; }
+  .dial[data-face="readings"] .dial-slider { opacity: 0; pointer-events: none; } /* a plain crossfade with the arcs, no spin */
 
   /* The target number gives a small nudge when it changes. */
   @keyframes cdc-bump { from { transform: translateY(-6%); opacity: .5; } to { transform: none; opacity: 1; } }
