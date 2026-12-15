@@ -139,3 +139,10 @@ test("fan can only be picked while it runs", () => {
   assert.equal(buildView(hassWith(states), { entity: "climate.attic_ac" }, null).fanReady, false);
   assert.equal(buildView(hassWith(panelHeater), { entity: "climate.den_panel" }, null).fanReady, false);
 });
+
+test("fan gauge is the speed's share of the top speed; none for Auto, off or no fan", () => {
+  assert.equal(buildView(hassWith(manySpeeds), { entity: "climate.attic_ac" }, null).fanGauge, 6 / 8);
+  assert.equal(buildView(hassWith(ducted), { entity: "climate.hall_ac" }, null).fanGauge, 2 / 3);
+  assert.equal(buildView(hassWith(fanHeater), heaterConfig, null).fanGauge, null);
+  assert.equal(buildView(hassWith(panelHeater), { entity: "climate.den_panel" }, null).fanGauge, null);
+});

@@ -20,7 +20,6 @@ export const STYLES = `
     --cdc-row-height: var(--feature-height, 42px);
     --cdc-radius: var(--feature-border-radius, 12px);
     --cdc-gap: 8px;
-    --cdc-inset: 4px; /* same inset HA's select control gives its buttons */
     --cdc-ease: cubic-bezier(.2, .8, .2, 1);
     display: block;
     height: 100%;
@@ -69,13 +68,19 @@ export const STYLES = `
 
   /* Fan row: fan button | option toggles. Plain buttons on the card, no track behind them. */
   .fan-row { flex: none; height: var(--cdc-row-height); display: flex; align-items: center; justify-content: center; gap: 4px; }
-  .fan-row ha-control-button { height: calc(100% - 2 * var(--cdc-inset)); --control-button-background-opacity: 0; --control-button-border-radius: calc(var(--cdc-radius) - var(--cdc-inset)); --control-button-padding: 0; --mdc-icon-size: 20px; }
+  .fan-row ha-control-button { height: 100%; --control-button-background-opacity: 0; --control-button-border-radius: var(--cdc-radius); --control-button-padding: 0; --mdc-icon-size: 20px; }
   .fan-row ha-control-button::part(button) { transition: color .3s ease; }
   .fan-button { flex: 1 0 auto; max-width: 100%; min-width: 0; width: auto; }
   .fan-row:not(.split) .fan-button { flex: 1; }
   .fan-button .label { display: inline-flex; align-items: center; justify-content: center; gap: 2px; max-width: 100%; box-sizing: border-box; padding: 0 6px 0 10px; font-size: 14px; font-weight: 500; }
   .fan-button .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fan-button .fan-icon { flex: none; margin-inline-end: 4px; --mdc-icon-size: 20px; }
+  /* The wedge: the faint one is the whole range, the solid one is cut off at the speed. */
+  .gauge { position: relative; flex: none; width: 24px; height: 16px; margin-inline-end: 2px; }
+  .gauge span { position: absolute; inset: 0; }
+  .gauge svg { display: block; width: 100%; height: 100%; }
+  .gauge .range { opacity: .25; }
+  .gauge .level { clip-path: inset(0 calc(100% - var(--share, 0) * 100%) 0 0); transition: clip-path .35s var(--cdc-ease); }
   .fan-button .chevron { flex: none; --mdc-icon-size: 18px; color: var(--secondary-text-color); transition: transform .35s var(--cdc-ease); }
   .fan-button.open .chevron { transform: rotate(180deg); }
   .fan-button.idle { pointer-events: none; --control-button-icon-color: var(--secondary-text-color); } /* fan off: nothing to pick */
@@ -83,7 +88,7 @@ export const STYLES = `
   .divider { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--divider-color, rgba(127, 127, 127, .3)); }
   .fan-row:not(.split) .divider { display: none; }
   .options { flex: 0 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; }
-  .options ha-control-button { flex: 0 1 auto; width: calc(var(--cdc-row-height) - 2 * var(--cdc-inset)); min-width: 24px; --control-button-icon-color: var(--secondary-text-color); transition: --control-button-background-opacity .3s; }
+  .options ha-control-button { flex: 0 1 auto; width: var(--cdc-row-height); min-width: 24px; --control-button-icon-color: var(--secondary-text-color); transition: --control-button-background-opacity .3s; }
   .options ha-control-button.on { --control-button-background-color: var(--cdc-option-color); --control-button-background-opacity: .2; --control-button-icon-color: var(--cdc-option-color); }
   .options .text { font-size: 12px; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Strip picker (few speeds): takes the fan row's place while open. */
@@ -92,7 +97,7 @@ export const STYLES = `
   .fan-row.picking > :not(.fan-strip) { display: none; }
   .fan-row.picking .fan-strip { display: flex; animation: cdc-rise .3s var(--cdc-ease); }
   .fan-strip ha-control-select { flex: 1; min-width: 0; --control-select-color: var(--cdc-option-color); }
-  .fan-strip .close { flex: none; width: calc(var(--cdc-row-height) - 2 * var(--cdc-inset)); --control-button-icon-color: var(--secondary-text-color); }
+  .fan-strip .close { flex: none; width: var(--cdc-row-height); --control-button-icon-color: var(--secondary-text-color); }
   @container (max-width: 190px) {
     .fan-button .label { font-size: 13px; padding: 0 4px 0 6px; }
     .fan-row.split .chevron { display: none; }
@@ -102,8 +107,10 @@ export const STYLES = `
     .fan-picker .shortcuts, .fan-strip ha-control-select { font-size: 12px; }
   }
 
-  /* Mode row and the picker's buttons: HA's select control at the row height. */
-  ha-control-select { flex: none; --control-select-thickness: var(--cdc-row-height); --control-select-border-radius: var(--cdc-radius); --control-select-padding: var(--cdc-inset); }
+  /* Mode row and the pickers' buttons: HA's select control set up exactly the way HA's own card
+     features set it up (row height, feature radius, no inset around the buttons), so a theme
+     that styles tile feature rows gets the same look here. */
+  ha-control-select { flex: none; --control-select-thickness: var(--cdc-row-height); --control-select-border-radius: var(--cdc-radius); --control-select-button-border-radius: var(--cdc-radius); --control-select-padding: 0; }
 
   /* Slider picker (many speeds): takes the dial's place (the dial fades back, the picker rises
      in). The readout takes the room above the slider and is set like the dial's face: caption,
