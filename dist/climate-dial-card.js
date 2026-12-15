@@ -86,6 +86,31 @@ function readTemperature(hass, config) {
   return Number.isNaN(value) ? null : value;
 }
 
+// src/nodes/read-features.js
+var num2 = (v, fallback) => v === null || v === void 0 || v === "" || Number.isNaN(Number(v)) ? fallback : Number(v);
+var isUp = (st) => st.state !== "unavailable" && st.state !== "unknown";
+var FEATURES = {
+  direction: (id, st) => id.startsWith("select.") ? {
+    direction: { id, available: isUp(st), value: st.state, options: Array.isArray(st.attributes.options) ? st.attributes.options : [] }
+  } : {},
+  percentage: (id, st) => id.startsWith("number.") ? {
+    speed: { id, available: isUp(st), value: num2(st.state, null), min: num2(st.attributes.min, 0), max: num2(st.attributes.max, 100), step: num2(st.attributes.step, 1) }
+  } : {}
+};
+function readFeatures(hass, config) {
+  const device = hass.entities?.[config.entity]?.device_id;
+  if (!device) return null;
+  let found = null;
+  for (const entry of Object.values(hass.entities)) {
+    if (entry.device_id !== device || entry.entity_id === config.entity) continue;
+    const st = hass.states[entry.entity_id];
+    const read = st && FEATURES[st.attributes.source_attribute];
+    if (!read) continue;
+    found = { ...read(entry.entity_id, st), ...found };
+  }
+  return found && Object.keys(found).length ? found : null;
+}
+
 // src/nodes/apply-target-step.js
 function applyTargetStep(climate, config) {
   const step = Number(config.target_step);
@@ -204,9 +229,9 @@ function detect2(facts) {
   return [{ value: "fan_only", label: modeName("fan_only"), path: MODE_ICONS.fan_only, virtual: true }];
 }
 
-// src/nodes/levels/climate-fan-modes.js
-var climate_fan_modes_exports = {};
-__export(climate_fan_modes_exports, {
+// src/nodes/levels/feature-speed.js
+var feature_speed_exports = {};
+__export(feature_speed_exports, {
   detect: () => detect3
 });
 
@@ -216,9 +241,47 @@ function callService(hass, service, entityId, data = {}) {
   return Promise.resolve(hass.callService(domain, name, { entity_id: entityId, ...data })).catch((err) => console.warn(`climate-dial-card: ${service} failed`, err));
 }
 
-// src/nodes/levels/climate-fan-modes.js
-var isAuto = (mode) => String(mode).toLowerCase() === "auto";
+// src/nodes/levels/feature-speed.js
+var MAX_STEPS = 10;
+function values(speed) {
+  const step = speed.step > 0 ? speed.step : 1;
+  const count = Math.round((speed.max - speed.min) / step);
+  if (count >= 1 && count <= MAX_STEPS) return Array.from({ length: count }, (_, i) => speed.min + (i + 1) * step);
+  const span = speed.max - speed.min;
+  return [0.25, 0.5, 0.75, 1].map((f) => Math.round(speed.min + span * f));
+}
 function detect3(facts) {
+  const speed = facts.features?.speed;
+  const c = facts.climate;
+  if (!speed || !c) return null;
+  const autoMode = c.fanModes.find((m) => String(m).toLowerCase() === "auto");
+  const list2 = values(speed);
+  const levels = [];
+  if (autoMode) {
+    levels.push({ key: "auto", name: "Auto", auto: true, run: (hass) => callService(hass, "climate.set_fan_mode", c.id, { fan_mode: autoMode }) });
+  }
+  list2.forEach((value, i) => levels.push({
+    key: String(value),
+    name: String(i + 1),
+    auto: false,
+    run: (hass) => callService(hass, "number.set_value", speed.id, { value })
+  }));
+  let current = null;
+  if (autoMode && c.fanMode === autoMode) current = "auto";
+  else if (speed.value > speed.min) {
+    const nearest = list2.reduce((best, v) => Math.abs(v - speed.value) < Math.abs(best - speed.value) ? v : best, list2[0]);
+    current = String(nearest);
+  }
+  return { levels, current };
+}
+
+// src/nodes/levels/climate-fan-modes.js
+var climate_fan_modes_exports = {};
+__export(climate_fan_modes_exports, {
+  detect: () => detect4
+});
+var isAuto = (mode) => String(mode).toLowerCase() === "auto";
+function detect4(facts) {
   const c = facts.climate;
   if (!c || c.fanModes.length === 0) return null;
   const levels = c.fanModes.map((mode) => ({
@@ -233,16 +296,16 @@ function detect3(facts) {
 // src/nodes/levels/fan-speeds.js
 var fan_speeds_exports = {};
 __export(fan_speeds_exports, {
-  detect: () => detect4
+  detect: () => detect5
 });
-var MAX_STEPS = 10;
+var MAX_STEPS2 = 10;
 function speedPercents(fan) {
-  if (fan.steps > 0 && fan.steps <= MAX_STEPS) {
+  if (fan.steps > 0 && fan.steps <= MAX_STEPS2) {
     return Array.from({ length: fan.steps }, (_, i) => Math.round((i + 1) * fan.stepPct));
   }
   return [25, 50, 75, 100];
 }
-function detect4(facts) {
+function detect5(facts) {
   const fan = facts.fan;
   if (!fan || !fan.canSpeed) return null;
   const autoPreset = fan.presets.find((p) => String(p).toLowerCase() === "auto");
@@ -266,12 +329,30 @@ function detect4(facts) {
   return { levels, current };
 }
 
+// src/nodes/options/feature-direction.js
+var feature_direction_exports = {};
+__export(feature_direction_exports, {
+  detect: () => detect6
+});
+function detect6(facts) {
+  const d = facts.features?.direction;
+  if (!d || !d.options.includes("forward") || !d.options.includes("reverse")) return [];
+  const on = d.value === "reverse";
+  return [{
+    key: "reverse",
+    label: "Reverse",
+    path: ICONS.reverse,
+    on,
+    run: (hass) => callService(hass, "select.select_option", d.id, { option: on ? "forward" : "reverse" })
+  }];
+}
+
 // src/nodes/options/fan-swing.js
 var fan_swing_exports = {};
 __export(fan_swing_exports, {
-  detect: () => detect5
+  detect: () => detect7
 });
-function detect5(facts) {
+function detect7(facts) {
   const fan = facts.fan;
   if (!fan || !fan.canOscillate) return [];
   return [{
@@ -286,10 +367,10 @@ function detect5(facts) {
 // src/nodes/options/climate-swing.js
 var climate_swing_exports = {};
 __export(climate_swing_exports, {
-  detect: () => detect6
+  detect: () => detect8
 });
 var PREFERRED = ["on", "both", "vertical"];
-function detect6(facts) {
+function detect8(facts) {
   const c = facts.climate;
   if (!c || c.swingModes.length < 2) return [];
   const offMode = c.swingModes.find((m) => String(m).toLowerCase() === "off");
@@ -309,9 +390,9 @@ function detect6(facts) {
 // src/nodes/options/fan-direction.js
 var fan_direction_exports = {};
 __export(fan_direction_exports, {
-  detect: () => detect7
+  detect: () => detect9
 });
-function detect7(facts) {
+function detect9(facts) {
   const fan = facts.fan;
   if (!fan || !fan.canDirection) return [];
   const on = fan.direction === "reverse";
@@ -327,10 +408,10 @@ function detect7(facts) {
 // src/nodes/options/fan-presets.js
 var fan_presets_exports = {};
 __export(fan_presets_exports, {
-  detect: () => detect8
+  detect: () => detect10
 });
 var NOT_OPTIONS = ["auto", "low", "medium", "high", "on", "off", "smart"];
-function detect8(facts) {
+function detect10(facts) {
   const fan = facts.fan;
   if (!fan || !fan.canPreset) return [];
   const autoPreset = fan.presets.find((p) => String(p).toLowerCase() === "auto");
@@ -354,9 +435,9 @@ function detect8(facts) {
 // src/nodes/options/climate-presets.js
 var climate_presets_exports = {};
 __export(climate_presets_exports, {
-  detect: () => detect9
+  detect: () => detect11
 });
-function detect9(facts) {
+function detect11(facts) {
   const c = facts.climate;
   if (!c || c.presets.length === 0) return [];
   const none = c.presets.find((p) => String(p).toLowerCase() === "none");
@@ -614,11 +695,11 @@ function pickReadingArcs(readout, unit) {
 
 // src/nodes/pipeline.js
 var MAX_BUTTON_SPEEDS = 3;
-var READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature };
+var READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature, features: readFeatures };
 var ADJUSTERS = { climate: applyTargetStep };
 var MODE_SOURCES = [climate_modes_exports, fan_only_mode_exports];
-var LEVEL_SOURCES = [climate_fan_modes_exports, fan_speeds_exports];
-var OPTION_SOURCES = [fan_swing_exports, climate_swing_exports, fan_direction_exports, fan_presets_exports, climate_presets_exports];
+var LEVEL_SOURCES = [feature_speed_exports, climate_fan_modes_exports, fan_speeds_exports];
+var OPTION_SOURCES = [fan_swing_exports, climate_swing_exports, feature_direction_exports, fan_direction_exports, fan_presets_exports, climate_presets_exports];
 function readFacts(hass, config) {
   const facts = {};
   for (const [key, read] of Object.entries(READERS)) facts[key] = read(hass, config);
@@ -1775,7 +1856,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.22";
+var VERSION = "0.2.23";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, readingArcs: render_reading_arcs_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };

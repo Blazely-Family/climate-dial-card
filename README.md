@@ -29,6 +29,7 @@ Default size is 6 × 5 grid cells. The card scales down to 4 columns and 4 rows.
 | Climate entity with presets | panel heater with eco | one button per preset |
 | Climate entity **plus a separate fan entity** | fan heater, purifier-heater | adds a Fan mode, fan speeds, oscillation, direction and fan presets from the fan entity |
 | Optional power switch | devices with a separate on/off switch | Off also switches it off; other modes switch it on first |
+| Climate entity from a **combined device** | one device that gathers a heater's climate, fan and power switch, with extra entities that mirror one attribute each (they carry `source_entity` / `source_attribute`) | point the card at the combined climate entity alone: it finds the device's fan direction (a select, forward / reverse) and fan percentage (a number) by itself and shows them as the Reverse button and the numbered fan speeds |
 
 ## Install
 
@@ -98,7 +99,7 @@ The card is a small pipeline of single-job files ("nodes"). Each file starts wit
 hass + config
    │
    ▼  1. READERS  (read-*.js)            entity states  → plain facts
-   │     read-climate, read-fan, read-power, read-humidity, read-temperature
+   │     read-climate, read-fan, read-power, read-humidity, read-temperature, read-features
    │     then ADJUSTERS: apply-target-step (card settings that override what the device says)
    ▼  2. SOURCES  (modes/, levels/, options/)   facts → what the device offers
    │     each file: detect(facts) → items, each item knows its own service call
@@ -118,8 +119,8 @@ hass + config
 | `src/nodes/read-*.js` | turn one entity into plain facts |
 | `src/nodes/apply-*.js` | card settings that override a fact (e.g. the target step) |
 | `src/nodes/modes/*.js` | mode buttons: the climate's own modes, and a Fan mode for devices with a separate fan |
-| `src/nodes/levels/*.js` | fan levels: from climate fan modes, or from a fan entity's speeds |
-| `src/nodes/options/*.js` | one file per kind of toggle: fan swing, climate swing, direction, fan presets, climate presets |
+| `src/nodes/levels/*.js` | fan levels: from a combined device's speed feature, climate fan modes, or a fan entity's speeds |
+| `src/nodes/options/*.js` | one file per kind of toggle: fan swing, climate swing, direction (from a combined device's feature or a fan entity), fan presets, climate presets |
 | `src/nodes/pick-*.js` | current mode, colour, which face, which items to show, shortcuts, the words in the dial and on the fan button |
 | `src/nodes/render/*.js` | draw and update one part of the card |
 | `src/nodes/act-*.js` | what presses do |

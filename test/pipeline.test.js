@@ -202,3 +202,38 @@ test("reading arcs: temperature and humidity as shares of their scales", async (
   assert.equal(pickReadingArcs({ current: 20, humidity: 20 }, "°C").hum.share, 0, "clamped at the bottom too");
   assert.equal(pickReadingArcs({ current: 20 }, "°C").hum, null, "no humidity, no arc");
 });
+
+test("combined device: speed and direction come from features on the climate's own device", async () => {
+  const { combinedHeater, combinedHeaterEntities } = await import("./fixtures.js");
+  const hass = hassWith(structuredClone(combinedHeater), combinedHeaterEntities);
+  const v = buildView(hass, { entity: "climate.nook_heater" }, null);
+  assert.equal(v.mode, "fan_only");
+  assert.deepEqual(v.levels.items.map((l) => l.name), ["Auto", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+  assert.equal(v.levels.current, "30");
+  assert.equal(v.picker, "slider");
+  assert.deepEqual(v.options.map((o) => o.key), ["swing", "reverse", "preset:sleep"]);
+  assert.equal(v.options[1].on, false);
+  v.levels.items[5].run(hass);
+  v.options[1].run(hass);
+  v.levels.items[0].run(hass);
+  assert.deepEqual(hass.calls, [
+    'number.set_value {"entity_id":"number.nook_heater_fan_speed","value":50}',
+    'select.select_option {"entity_id":"select.nook_heater_direction","option":"reverse"}',
+    'climate.set_fan_mode {"entity_id":"climate.nook_heater","fan_mode":"auto"}',
+  ]);
+});
+
+test("combined device: Auto fan mode wins over the speed number; off reads no speed", async () => {
+  const { combinedHeater, combinedHeaterEntities } = await import("./fixtures.js");
+  const states = structuredClone(combinedHeater);
+  states["climate.nook_heater"].attributes.fan_mode = "auto";
+  assert.equal(buildView(hassWith(states, combinedHeaterEntities), { entity: "climate.nook_heater" }, null).levels.current, "auto");
+  states["climate.nook_heater"].attributes.fan_mode = "low";
+  states["number.nook_heater_fan_speed"].state = "0";
+  assert.equal(buildView(hassWith(states, combinedHeaterEntities), { entity: "climate.nook_heater" }, null).levels.current, null);
+});
+
+test("no registry entry: no features, nothing breaks", () => {
+  const v = buildView(hassWith(fanHeater), { entity: "climate.study_heater" }, null);
+  assert.equal(v.facts.features, null);
+});

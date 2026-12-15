@@ -17,11 +17,14 @@ import { readFan } from "./read-fan.js";
 import { readPower } from "./read-power.js";
 import { readHumidity } from "./read-humidity.js";
 import { readTemperature } from "./read-temperature.js";
+import { readFeatures } from "./read-features.js";
 import { applyTargetStep } from "./apply-target-step.js";
 import * as climateModes from "./modes/climate-modes.js";
 import * as fanOnlyMode from "./modes/fan-only-mode.js";
+import * as featureSpeed from "./levels/feature-speed.js";
 import * as climateFanModes from "./levels/climate-fan-modes.js";
 import * as fanSpeeds from "./levels/fan-speeds.js";
+import * as featureDirection from "./options/feature-direction.js";
 import * as fanSwing from "./options/fan-swing.js";
 import * as climateSwing from "./options/climate-swing.js";
 import * as fanDirection from "./options/fan-direction.js";
@@ -43,14 +46,14 @@ import { pickReadingArcs } from "./pick-reading-arcs.js";
 /** Up to this many speeds the fan picker is a row of buttons; above it, a slider with shortcuts. */
 export const MAX_BUTTON_SPEEDS = 3;
 
-export const READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature };
+export const READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature, features: readFeatures };
 export const ADJUSTERS = { climate: applyTargetStep };
 
 export const MODE_SOURCES = [climateModes, fanOnlyMode];
-export const LEVEL_SOURCES = [climateFanModes, fanSpeeds];
-export const OPTION_SOURCES = [fanSwing, climateSwing, fanDirection, fanPresets, climatePresets];
+export const LEVEL_SOURCES = [featureSpeed, climateFanModes, fanSpeeds];
+export const OPTION_SOURCES = [fanSwing, climateSwing, featureDirection, fanDirection, fanPresets, climatePresets];
 
-/** Stage 1. In: hass, config. Out: facts = { climate, fan, power, humidity }. */
+/** Stage 1. In: hass, config. Out: facts = { climate, fan, power, humidity, temperature, features }. */
 export function readFacts(hass, config) {
   const facts = {};
   for (const [key, read] of Object.entries(READERS)) facts[key] = read(hass, config);

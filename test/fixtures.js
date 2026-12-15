@@ -1,11 +1,13 @@
 /**
  * fixtures: made-up Home Assistant states for the tests. No real house data.
- * Out: hassWith(states) -> a fake hass that records service calls in hass.calls
+ * Out: hassWith(states, entities) -> a fake hass that records service calls in hass.calls
+ *      (entities: the entity registry entries, { entity_id: { entity_id, device_id } })
  */
-export function hassWith(states) {
+export function hassWith(states, entities = {}) {
   const calls = [];
   return {
     states,
+    entities,
     calls,
     config: { unit_system: { temperature: "°C" } },
     callService: (domain, service, data) => { calls.push(`${domain}.${service} ${JSON.stringify(data)}`); return Promise.resolve(); },
@@ -34,3 +36,13 @@ export const panelHeater = {
 export const manySpeeds = {
   "climate.attic_ac": { state: "cool", attributes: { hvac_modes: ["off", "heat", "cool", "fan_only"], min_temp: 16, max_temp: 30, fan_modes: ["auto", "minimum", "low", "medium-low", "medium", "medium-high", "high", "very-high", "max"], fan_mode: "high", temperature: 22, current_temperature: 24, friendly_name: "Attic AC" } },
 };
+
+/** A combined device: one climate entity plus features that mirror the fan's attributes. */
+export const combinedHeater = {
+  "climate.nook_heater": { state: "fan_only", attributes: { hvac_modes: ["off", "fan_only", "heat"], min_temp: 1, max_temp: 37, temperature: 22, current_temperature: 20.5, current_humidity: 50, fan_modes: ["auto", "low", "medium", "high"], fan_mode: "low", preset_modes: ["none", "sleep"], preset_mode: "none", swing_modes: ["off", "on"], swing_mode: "on", friendly_name: "Nook Heater" } },
+  "select.nook_heater_direction": { state: "forward", attributes: { options: ["forward", "reverse"], source_entity: "fan.nook_fan", source_attribute: "direction" } },
+  "number.nook_heater_fan_speed": { state: "30", attributes: { min: 0, max: 100, step: 10, mode: "auto", source_entity: "fan.nook_fan", source_attribute: "percentage" } },
+  "switch.nook_heater_power": { state: "on", attributes: { source_entity: "switch.nook_power", source_attribute: null } },
+  "switch.nook_heater_swing": { state: "on", attributes: { source_entity: "fan.nook_fan", source_attribute: "oscillating" } },
+};
+export const combinedHeaterEntities = Object.fromEntries(Object.keys(combinedHeater).map((id) => [id, { entity_id: id, device_id: "dev_nook" }]));
