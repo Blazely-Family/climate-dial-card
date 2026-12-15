@@ -12,6 +12,7 @@ It is built from Home Assistant's own controls: the thermostat dial, the select 
   - **Readings** (off, fan only, dry): the room temperature big, humidity underneath. The dial fades out, since there is nothing to set.
   - Switching between the two is animated. With "reduce motion" set on the device, it switches instantly.
 - **Fan row** (under the dial): a fan button with a fan icon and the speed as a small wedge that fills up, like a volume ramp (or the word "Auto" or "Off" when there is no speed to show), then the option toggles: swing, reverse, fan presets such as sleep, and climate presets such as eco. A lit option takes the option colour. The wedge and the word share one fixed-width slot, so nothing shifts when one replaces the other. While the device is off the whole row is disabled, and an option the device still reports as on keeps its filled button in grey.
+- **Fan on the dial:** when there is no temperature to set but the fan is running (fan only, dry), the ring sets the fan speed instead: drag it, or use − and + in the middle, which shows the speed (or "Auto", or the level's own name). The room temperature and humidity stay on the small line in the ring's gap.
 - **Fan picker:** pressing the fan button opens the picker in the fan row's place (only while the fan is running; when the device is off the button just reads "Off"). The dial always stays put. Up to 3 speeds are plain buttons in the fan row. More speeds get HA's slider with one detent per speed where the fan row was, Auto plus three shortcuts where the mode row was, and a one-line readout ("Fan 5 of 10") in the open bottom of the dial. The last shortcut is always the top speed (Low / Med / High, or Low / Med / Max on a device whose speeds go past "high"). It closes on the ✕, on a button pick, or 8 seconds after the last touch.
 - **Mode row** (bottom): one button per mode (Off, Fan, Cool, Heat …).
 - **Glow:** a soft inner glow in the mode colour while the device runs. Set `glow: false` if your theme already colours active cards, so the two don't stack.
@@ -99,11 +100,11 @@ hass + config
    │     each file: detect(facts) → items, each item knows its own service call
    ▼  3. PICKERS  (pick-*.js)            facts + settings → view
    │     pick-mode, pick-tone, pick-items (filters + names), pick-readout, pick-face,
-   │     pick-shortcuts, pick-fan-label, pick-fan-gauge, pick-fan-ready, pick-options-ready
+   │     pick-shortcuts, pick-fan-label, pick-fan-gauge, pick-fan-ready, pick-options-ready, pick-fan-dial
    ▼  4. PARTS    (render/*.js)          view → HA elements (made once, updated after)
-   │     dial, centre, target-face, readings-face, fan-button, options, fan-picker, fan-strip, mode-row, glow
+   │     dial, centre, target-face, readings-face, fan-face, fan-button, options, fan-picker, fan-strip, mode-row, glow
    ▼  5. ACTIONS  (act-*.js)             presses → service calls
-         act-mode (rules across climate/fan/power), act-temperature (batched target), act-card (tap/hold/double tap)
+         act-mode (rules across climate/fan/power), act-temperature (batched target), act-fan-speed (batched fan speed on the dial), act-card (tap/hold/double tap)
 ```
 
 | file | job |

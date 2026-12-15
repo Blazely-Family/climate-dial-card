@@ -81,16 +81,37 @@ test("missing entity gives no climate facts", () => {
   assert.equal(v.facts.climate, null);
 });
 
-test("faces: off and fan only show room readings, heat shows the dial", () => {
+test("faces: heat shows the target, fan only shows the fan speed, off shows room readings", () => {
   const off = buildView(hassWith(ducted), { entity: "climate.hall_ac" }, null);
   assert.equal(off.face, "controls", "cooling has a target");
   const states = structuredClone(fanHeater);
-  assert.equal(buildView(hassWith(states), heaterConfig, null).face, "readings", "fan only");
+  assert.equal(buildView(hassWith(states), heaterConfig, null).face, "fan", "fan only");
   states["climate.study_heater"].state = "heat";
   assert.equal(buildView(hassWith(states), heaterConfig, null).face, "controls");
   states["climate.study_heater"].state = "off";
   states["fan.study_heater"].state = "off";
   assert.equal(buildView(hassWith(states), heaterConfig, null).face, "readings", "off");
+});
+
+test("fan face: the ring runs over the speeds and the middle shows the speed", () => {
+  const states = structuredClone(fanHeater);
+  states["fan.study_heater"].attributes.preset_mode = null;
+  states["fan.study_heater"].attributes.percentage = 30;
+  const v = buildView(hassWith(states), heaterConfig, null);
+  assert.equal(v.face, "fan");
+  assert.equal(v.dial.kind, "fan");
+  assert.deepEqual([v.dial.min, v.dial.max, v.dial.step, v.dial.value], [1, 10, 1, 3]);
+  assert.equal(v.fanDial.text, "3");
+  const auto = buildView(hassWith(fanHeater), heaterConfig, null);
+  assert.equal(auto.fanDial.text, "Auto");
+  assert.equal(auto.dial.value, undefined);
+  assert.equal(buildView(hassWith(states), heaterConfig, null, 7).fanDial.text, "7", "a pending speed shows at once");
+  const named = structuredClone(manySpeeds);
+  named["climate.attic_ac"].state = "fan_only";
+  const n = buildView(hassWith(named), { entity: "climate.attic_ac" }, null);
+  assert.equal(n.face, "fan");
+  assert.equal(n.fanDial.text, "High");
+  assert.equal(n.fanDial.numeric, false);
 });
 
 test("fan with 10 speeds gets a slider and default Low/Med/High at 3, 7, 10", () => {

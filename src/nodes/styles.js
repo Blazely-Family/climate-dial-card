@@ -56,6 +56,9 @@ export const STYLES = `
   .number::before { content: "°"; visibility: hidden; } /* balances the unit so the digits sit dead centre */
   .number.target { font-size: 17cqw; min-width: 27cqw; }
   .number.big { font-size: 20cqw; }
+  .number.speed { font-size: 17cqw; min-width: 27cqw; }
+  .number.speed::before { content: none; }
+  .number.speed.word { font-size: clamp(14px, 8cqw, 20px); font-weight: 500; }
   /* − and +: square, the same height as the card's rows where the dial has room (18.5% of its width keeps
      − 22.0 + inside the ring), smaller on a narrow card. Same corner radius as the rows. */
   .step { pointer-events: auto; flex: none; width: min(var(--cdc-row-height), 18.5cqw); height: min(var(--cdc-row-height), 18.5cqw); --control-button-border-radius: var(--cdc-radius); --control-button-padding: 0; --mdc-icon-size: clamp(16px, 9cqw, 22px); }
@@ -66,10 +69,10 @@ export const STYLES = `
      the page. On a switch the old face drops out quickly, then the new one settles in, while
      the dial ring winds in or out. (A transition uses the timings of the state it is going to.) */
   .face { transition: opacity .3s ease .12s, transform .5s var(--cdc-ease) .1s; }
-  .dial[data-face="controls"] .face-readings, .dial[data-face="readings"] .face-controls { opacity: 0; transition: opacity .14s ease, transform .3s ease; }
-  .dial[data-face="controls"] .face-readings { transform: scale(1.15); }
-  .dial[data-face="readings"] .face-controls { transform: scale(.8); }
-  .dial[data-face="readings"] .face-controls .step { pointer-events: none; }
+  .dial:not([data-face="controls"]) .face-controls, .dial:not([data-face="readings"]) .face-readings, .dial:not([data-face="fan"]) .face-fan { opacity: 0; transition: opacity .14s ease, transform .3s ease; }
+  .dial:not([data-face="controls"]) .face-controls, .dial:not([data-face="fan"]) .face-fan { transform: scale(.8); }
+  .dial:not([data-face="readings"]) .face-readings { transform: scale(1.15); }
+  .dial:not([data-face="controls"]) .face-controls .step, .dial:not([data-face="fan"]) .face-fan .step { pointer-events: none; }
   .dial[data-face="readings"] .dial-slider { opacity: 0; transform: scale(.9) rotate(-24deg); pointer-events: none; }
 
   /* The target number gives a small nudge when it changes. */

@@ -69,3 +69,22 @@ test("a lit fan preset turns off by picking Auto, which clears it", async () => 
   await buildView(hass, heaterConfig, null).options.find((o) => o.key === "fan_preset:sleep_wind").run(hass);
   assert.deepEqual(hass.calls, ['fan.set_preset_mode {"entity_id":"fan.study_heater","preset_mode":"auto"}']);
 });
+
+test("fan speed control: − / + step through speeds and pick one after the presses stop", async () => {
+  const { createFanSpeedControl } = await import("../src/nodes/act-fan-speed.js");
+  const picked = [];
+  const levels = { items: [{ key: "auto", name: "Auto", auto: true, run: () => picked.push("auto") }, ...[1, 2, 3].map((n) => ({ key: String(n), name: String(n), auto: false, run: () => picked.push(n) }))] };
+  levels.currentItem = levels.items[1];
+  const c = createFanSpeedControl(() => {});
+  c.nudge(null, levels, 1);
+  c.nudge(null, levels, 1);
+  c.nudge(null, levels, 1); // already at the top
+  assert.equal(c.pending, 3);
+  await new Promise((r) => setTimeout(r, 800));
+  assert.deepEqual(picked, [3]);
+  levels.currentItem = levels.items[3];
+  c.sync(levels);
+  assert.equal(c.pending, null);
+  c.commit(null, levels, 2);
+  assert.deepEqual(picked, [3, 2]);
+});

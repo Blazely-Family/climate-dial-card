@@ -6,7 +6,7 @@
  *        LEVEL_SOURCES  -> fan levels          (first source that answers wins)
  *        OPTION_SOURCES -> option toggles      (all lists joined; first of a key wins)
  *   3. PICKERS   facts + found + config -> view   (current mode, colour, face, filtered items,
- *                                                  shortcuts, fan label, gauge, ready, words)
+ *                                                  shortcuts, fan label, gauge, ready, fan dial, words)
  *   4. PARTS     view -> HA elements on screen (render/*.js, created once, updated each time)
  * To add a feature, add a node file and list it here.
  */
@@ -34,6 +34,7 @@ import { pickFanLabel } from "./pick-fan-label.js";
 import { pickFanReady } from "./pick-fan-ready.js";
 import { pickFanGauge } from "./pick-fan-gauge.js";
 import { pickOptionsReady } from "./pick-options-ready.js";
+import { pickFanDial } from "./pick-fan-dial.js";
 
 /** Up to this many speeds the fan picker is a row of buttons; above it, a slider with shortcuts. */
 export const MAX_BUTTON_SPEEDS = 3;
@@ -61,8 +62,8 @@ export function findOffers(facts) {
   return { modes, levels, options };
 }
 
-/** Stages 1-3. In: hass, config, pending target (or null). Out: view (everything the parts draw). */
-export function buildView(hass, config, pending) {
+/** Stages 1-3. In: hass, config, pending target (or null), pending fan speed (or null). Out: view (everything the parts draw). */
+export function buildView(hass, config, pending, fanPending = null) {
   const facts = readFacts(hass, config);
   const found = findOffers(facts);
   const mode = pickMode(facts);
@@ -71,6 +72,9 @@ export function buildView(hass, config, pending) {
   const running = Boolean(mode && mode !== "off");
   const readout = pickReadout(facts, mode, config, pending);
   const fanOn = facts.fan ? facts.fan.on : running;
+  const fanReady = pickFanReady(items.levels, fanOn);
+  const fanDial = pickFanDial(items.levels, fanPending);
+  const face = pickFace(mode, facts, fanDial, fanReady);
   return {
     facts,
     found,
@@ -85,12 +89,24 @@ export function buildView(hass, config, pending) {
     picker: items.levels ? (items.levels.items.filter((l) => !l.auto).length > MAX_BUTTON_SPEEDS ? "slider" : "buttons") : null,
     fanLabel: pickFanLabel(items.levels, fanOn),
     fanGauge: pickFanGauge(items.levels, fanOn),
-    fanReady: pickFanReady(items.levels, fanOn),
-    face: pickFace(mode, facts),
+    fanReady,
+    fanDial,
+    face,
     fanOn,
     glow: config.glow,
     readout,
-    dial: c ? {
+    dial: !c ? { disabled: true } : face === "fan" ? {
+      kind: "fan",
+      min: fanDial.min,
+      max: fanDial.max,
+      step: 1,
+      value: fanDial.value,
+      current: undefined,
+      mode: "start",
+      inactive: false,
+      disabled: !c.available,
+    } : {
+      kind: "temperature",
       min: c.min,
       max: c.max,
       step: c.step,
@@ -99,6 +115,6 @@ export function buildView(hass, config, pending) {
       mode: mode === "cool" ? "end" : "start",
       inactive: !running,
       disabled: !c.available,
-    } : { disabled: true },
+    },
   };
 }

@@ -9,12 +9,14 @@ import { STYLES } from "./nodes/styles.js";
 import { loadHaElements } from "./nodes/load-ha-elements.js";
 import { setMode } from "./nodes/act-mode.js";
 import { createTargetControl } from "./nodes/act-temperature.js";
+import { createFanSpeedControl } from "./nodes/act-fan-speed.js";
 import { runCardAction } from "./nodes/act-card.js";
 import { detectGesture } from "./nodes/detect-gesture.js";
 import * as dial from "./nodes/render/render-dial.js";
 import * as centre from "./nodes/render/render-centre.js";
 import * as targetFace from "./nodes/render/render-target-face.js";
 import * as readingsFace from "./nodes/render/render-readings-face.js";
+import * as fanFace from "./nodes/render/render-fan-face.js";
 import * as fanButton from "./nodes/render/render-fan-button.js";
 import * as options from "./nodes/render/render-options.js";
 import * as modeRow from "./nodes/render/render-mode-row.js";
@@ -23,12 +25,12 @@ import * as fanPicker from "./nodes/render/render-fan-picker.js";
 import * as fanStrip from "./nodes/render/render-fan-strip.js";
 import { ClimateDialCardEditor } from "./nodes/editor/editor.js";
 
-const VERSION = "0.2.11";
+const VERSION = "0.2.12";
 /** The fan picker closes itself this long after the last touch. */
 const PICKER_CLOSE_MS = 8000;
 const BUMP_MS = 250;
 /** Every part, in drawing order. Each has create(handlers) and update(element, view). */
-const PARTS = { glow, dial, centre, targetFace, readingsFace, fanButton, options, modeRow, fanPicker, fanStrip };
+const PARTS = { glow, dial, centre, targetFace, readingsFace, fanFace, fanButton, options, modeRow, fanPicker, fanStrip };
 
 class ClimateDialCard extends HTMLElement {
   static getConfigElement() { return document.createElement("climate-dial-card-editor"); }
@@ -40,6 +42,7 @@ class ClimateDialCard extends HTMLElement {
   constructor() {
     super();
     this._target = createTargetControl(() => this._render());
+    this._fanSpeed = createFanSpeedControl(() => this._render());
     this._pickerOpen = false;
   }
 
@@ -61,9 +64,10 @@ class ClimateDialCard extends HTMLElement {
   /** Handlers the parts call when pressed. Each routes to one action node. */
   get _handlers() {
     return {
-      preview: (value) => this._target.preview(value),
-      commit: (value) => this._target.commit(this._hass, this._view.facts, value),
+      preview: (value, kind) => (kind === "fan" ? this._fanSpeed.preview(value) : this._target.preview(value)),
+      commit: (value, kind) => (kind === "fan" ? this._fanSpeed.commit(this._hass, this._view.levels, value) : this._target.commit(this._hass, this._view.facts, value)),
       nudge: (steps) => this._target.nudge(this._hass, this._view.facts, steps),
+      nudgeFan: (steps) => this._fanSpeed.nudge(this._hass, this._view.levels, steps),
       togglePicker: () => this._setPicker(!this._pickerOpen),
       closePicker: () => this._setPicker(false),
       touchPicker: () => this._armPickerClose(),
@@ -104,7 +108,7 @@ class ClimateDialCard extends HTMLElement {
     this._dialBox = root.querySelector(".dial");
     this._fanRow = root.querySelector(".fan-row");
     this._dialBox.append(p.dial, p.centre);
-    p.centre.querySelector(".faces").append(p.targetFace, p.readingsFace);
+    p.centre.querySelector(".faces").append(p.targetFace, p.readingsFace, p.fanFace);
     root.querySelector(".body").append(p.fanPicker);
     this._fanRow.prepend(p.fanButton);
     this._fanRow.append(p.options, p.fanStrip);
@@ -117,7 +121,8 @@ class ClimateDialCard extends HTMLElement {
     if (!this._hass || !this._config || !this._ready) return;
     if (!this._card) this._build();
     this._target.sync(readFacts(this._hass, this._config));
-    this._view = buildView(this._hass, this._config, this._target.pending);
+    this._view = buildView(this._hass, this._config, this._target.pending, this._fanSpeed.pending);
+    this._fanSpeed.sync(this._view.levels);
     const v = this._view;
     if (!v.facts.climate) {
       this._parts.centre.querySelector(".name").textContent = `Not found: ${this._config.entity}`;
