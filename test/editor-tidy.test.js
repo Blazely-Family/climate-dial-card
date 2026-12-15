@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFacts, findOffers } from "../src/nodes/pipeline.js";
 import { fillDefaults, tidy } from "../src/nodes/editor/editor-tidy.js";
 import { buildSchema } from "../src/nodes/editor/editor-schema.js";
-import { hassWith, ducted } from "./fixtures.js";
+import { hassWith, ducted, fanHeater } from "./fixtures.js";
 
 const found = findOffers(readFacts(hassWith(ducted), { entity: "climate.hall_ac" }));
 
@@ -48,4 +48,23 @@ test("glow shows as on by default and is only saved when turned off", () => {
   assert.equal(off.glow, false);
   assert.deepEqual(tidy(off, found), { entity: "climate.hall_ac", glow: false });
   assert.deepEqual(tidy(fillDefaults({ entity: "climate.hall_ac" }, found), found), { entity: "climate.hall_ac" });
+});
+
+test("option names and icons round-trip through the flat editor fields", () => {
+  const heaterFound = findOffers(readFacts(hassWith(fanHeater), { entity: "climate.study_heater", fan_entity: "fan.study_heater" }));
+  const config = { entity: "climate.study_heater", fan_entity: "fan.study_heater", option_names: { reverse: "Diffused" }, option_icons: { reverse: "mdi:air-purifier" } };
+  const data = fillDefaults(config, heaterFound);
+  assert.equal(data["option_name:reverse"], "Diffused");
+  assert.equal(data["option_icon:reverse"], "mdi:air-purifier");
+  assert.equal(data.option_names, undefined);
+  data["option_icon:swing"] = "mdi:rotate-360";
+  data["option_name:swing"] = "  ";
+  const out = tidy(data, heaterFound);
+  assert.deepEqual(out.option_names, { reverse: "Diffused" });
+  assert.deepEqual(out.option_icons, { reverse: "mdi:air-purifier", swing: "mdi:rotate-360" });
+  assert.ok(!Object.keys(out).some((k) => k.includes(":")));
+  delete data["option_name:reverse"]; data["option_icon:reverse"] = ""; data["option_icon:swing"] = undefined;
+  const cleared = tidy(data, heaterFound);
+  assert.equal(cleared.option_names, undefined);
+  assert.equal(cleared.option_icons, undefined);
 });

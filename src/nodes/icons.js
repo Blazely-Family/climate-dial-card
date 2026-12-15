@@ -5,7 +5,7 @@
  */
 import {
   mdiPower, mdiFan, mdiSnowflake, mdiFire, mdiSunSnowflakeVariant, mdiWaterPercent,
-  mdiThermostatAuto, mdiArrowOscillating, mdiAirPurifier, mdiPowerSleep, mdiLeaf,
+  mdiThermostatAuto, mdiRotate360, mdiArrowUDownLeft, mdiPowerSleep, mdiLeaf,
   mdiSofa, mdiRocketLaunch, mdiHome, mdiAccountArrowRight, mdiMinus, mdiPlus,
   mdiThermometer, mdiWater, mdiWeatherWindy, mdiRadiator, mdiClose,
 } from "@mdi/js";
@@ -15,8 +15,8 @@ export const ICONS = {
   plus: mdiPlus,
   thermometer: mdiThermometer,
   water: mdiWater,
-  swing: mdiArrowOscillating,
-  reverse: mdiAirPurifier, /* on a purifier fan, reverse sends the air out the back: purify without a breeze. Arrow icons read too much like swing. */
+  swing: mdiRotate360, /* the body turning on its own axis */
+  reverse: mdiArrowUDownLeft, /* a U-turn: one arrow, so it does not read like the swing pair. A card can pick its own (option_icons). */
   close: mdiClose,
 };
 

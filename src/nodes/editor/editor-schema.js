@@ -3,10 +3,11 @@
  * editor only ever lists modes, options and fan levels the device really has.
  * In:  found = { modes[], options[], levels } (from pipeline.findOffers)
  *      Fans with more than MAX_BUTTON_SPEEDS speeds also get three shortcut slots (name + speed).
- * Out: an ha-form schema (array) and LABELS for its fields
+ *      Each option button gets a row: its name and its icon (blank = the built-in ones).
+ * Out: an ha-form schema (array), LABELS for its fixed fields, fieldLabel() for the rest
  */
 import { MAX_BUTTON_SPEEDS } from "../pipeline.js";
-import { SHORTCUT_SLOTS } from "./editor-tidy.js";
+import { SHORTCUT_SLOTS, OPTION_NAME, OPTION_ICON } from "./editor-tidy.js";
 
 const opts = (items, valueOf, labelOf) => items.map((i) => ({ value: String(valueOf(i)), label: labelOf(i) }));
 
@@ -52,6 +53,14 @@ export function buildSchema(found) {
     schema.push({ type: "expandable", name: "level_names", title: "Fan level names (blank = default)",
       schema: levels.map((l) => ({ name: l.key, selector: { text: {} } })) });
   }
+  if (found.options.length) {
+    schema.push({ type: "expandable", flatten: true, title: "Option buttons: name and icon (blank = default)", schema: found.options.map((o) => (
+      { type: "grid", name: "", schema: [
+        { name: OPTION_NAME + o.key, selector: { text: {} } },
+        { name: OPTION_ICON + o.key, selector: { icon: {} } },
+      ] }
+    )) });
+  }
   const speeds = levels.filter((l) => !l.auto);
   if (speeds.length > MAX_BUTTON_SPEEDS) {
     const levelOptions = opts(speeds, (l) => l.key, (l) => l.name);
@@ -75,4 +84,18 @@ export function levelLabel(found, key) {
   const level = found.levels?.levels.find((l) => l.key === key);
   if (!level) return key;
   return level.name === key ? level.name : `${level.name} (${key})`;
+}
+
+/** Label for an option's name or icon box: "Swing name", "Swing icon". */
+function optionLabel(found, field, word) {
+  const option = found.options.find((o) => o.key === field);
+  return `${option ? option.label : field} ${word}`;
+}
+
+/** Label for any field the fixed LABELS do not cover. In: found, field name. Out: text. */
+export function fieldLabel(found, name) {
+  if (!name) return undefined; /* fold-outs and rows have a title of their own */
+  if (name.startsWith(OPTION_NAME)) return optionLabel(found, name.slice(OPTION_NAME.length), "name");
+  if (name.startsWith(OPTION_ICON)) return optionLabel(found, name.slice(OPTION_ICON.length), "icon");
+  return levelLabel(found, name);
 }

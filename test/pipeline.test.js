@@ -132,6 +132,17 @@ test("named speeds that go above high: the last shortcut is the top speed", () =
   assert.deepEqual(v.shortcuts.map((s) => `${s.name}=${s.key}`), ["Low=low", "Med=medium", "Max=max"]);
 });
 
+test("settings: an option can be given its own name and icon", () => {
+  const config = { ...heaterConfig, option_names: { reverse: "Diffused" }, option_icons: { reverse: "mdi:air-purifier" } };
+  const v = buildView(hassWith(fanHeater), config, null);
+  const reverse = v.options.find((o) => o.key === "reverse");
+  assert.equal(reverse.label, "Diffused");
+  assert.equal(reverse.icon, "mdi:air-purifier");
+  const swing = v.options.find((o) => o.key === "swing");
+  assert.equal(swing.label, "Swing");
+  assert.equal(swing.icon, null);
+});
+
 test("option toggles are only pressable while the device runs, and keep their state when off", () => {
   const cfg = { entity: "climate.study_heater", fan_entity: "fan.study_heater" };
   assert.equal(buildView(hassWith(fanHeater), cfg, null).optionsReady, true);

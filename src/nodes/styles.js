@@ -84,7 +84,7 @@ export const STYLES = `
   .fan-button .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fan-button .fan-icon { flex: none; margin-inline-end: 4px; --mdc-icon-size: 20px; }
   /* The wedge: the faint one is the whole range, the solid one is cut off at the speed. */
-  .gauge { position: relative; flex: none; width: var(--cdc-fan-value-width); height: 16px; }
+  .gauge { position: relative; flex: none; width: var(--cdc-fan-value-width); height: 12px; }
   .gauge span { position: absolute; inset: 0; }
   .gauge svg { display: block; width: 100%; height: 100%; }
   .gauge .range { opacity: .25; }

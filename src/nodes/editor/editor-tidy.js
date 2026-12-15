@@ -6,9 +6,16 @@
  *      tidy(data, found)           -> config to save
  *      Shortcuts are saved as config.shortcuts = [{ name, level }] but edited as flat fields
  *      shortcut_N_name / shortcut_N_level (ha-form has no list-of-rows field).
+ *      Option names and icons are saved as config.option_names / config.option_icons
+ *      ({ key: value }) but edited as flat fields "option_name:<key>" / "option_icon:<key>",
+ *      so each option's two boxes can sit side by side.
  * Out: plain objects
  */
 export const SHORTCUT_SLOTS = [1, 2, 3];
+export const OPTION_NAME = "option_name:";
+export const OPTION_ICON = "option_icon:";
+/** Flat field prefix -> the config key its values are saved under. */
+const OPTION_MAPS = { [OPTION_NAME]: "option_names", [OPTION_ICON]: "option_icons" };
 const LISTS = {
   modes: (found) => found.modes.map((m) => m.value),
   options: (found) => found.options.map((o) => o.key),
@@ -23,6 +30,10 @@ export function fillDefaults(config, found) {
     data[`shortcut_${i + 1}_level`] = String(s.level);
   });
   delete data.shortcuts;
+  for (const [prefix, key] of Object.entries(OPTION_MAPS)) {
+    for (const [option, value] of Object.entries(config[key] || {})) data[prefix + option] = value;
+    delete data[key];
+  }
   data.glow = config.glow !== false;
   return data;
 }
@@ -47,6 +58,15 @@ export function tidy(data, found) {
     delete out[`shortcut_${n}_level`];
   }
   if (shortcuts.length) out.shortcuts = shortcuts; else delete out.shortcuts;
+  for (const [prefix, key] of Object.entries(OPTION_MAPS)) {
+    const map = {};
+    for (const field of Object.keys(out).filter((f) => f.startsWith(prefix))) {
+      const value = String(out[field] ?? "").trim();
+      if (value) map[field.slice(prefix.length)] = value;
+      delete out[field];
+    }
+    if (Object.keys(map).length) out[key] = map; else delete out[key];
+  }
   if (out.glow !== false) delete out.glow; // on is the default
   delete out.level_display; // retired setting: fan levels always show as words
   for (const key of Object.keys(out)) if (out[key] === "" || out[key] == null) delete out[key];

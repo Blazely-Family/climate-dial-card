@@ -4,7 +4,10 @@
  * In:  found = { modes[], options[], levels: { levels[], current } | null }, config
  * Out: { modes[], options[], levels: { items[], current, currentItem } | null }
  * Settings: config.modes / config.options / config.levels (lists of keys; unset = show all),
- *           config.level_names ({ key: "name" }).
+ *           config.level_names ({ key: "name" }),
+ *           config.option_names ({ key: "name" }), config.option_icons ({ key: "mdi:icon" }).
+ *           An option with an icon of your own carries it as option.icon (an icon name), which
+ *           is drawn instead of the built-in option.path.
  */
 const MODE_ORDER = ["off", "fan_only", "dry", "cool", "heat_cool", "heat", "auto"];
 const rank = (m) => { const i = MODE_ORDER.indexOf(m); return i === -1 ? MODE_ORDER.length : i; };
@@ -18,7 +21,13 @@ function keep(items, wanted, keyOf) {
 
 export function pickItems(found, config) {
   const modes = keep(found.modes, config.modes, (m) => m.value).sort((a, b) => rank(a.value) - rank(b.value));
-  const options = keep(found.options, config.options, (o) => o.key);
+  const optionNames = config.option_names || {};
+  const optionIcons = config.option_icons || {};
+  const options = keep(found.options, config.options, (o) => o.key).map((o) => ({
+    ...o,
+    label: optionNames[o.key] ? String(optionNames[o.key]) : o.label,
+    icon: optionIcons[o.key] ? String(optionIcons[o.key]) : null,
+  }));
 
   let levels = null;
   if (found.levels) {

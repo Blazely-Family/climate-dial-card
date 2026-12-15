@@ -4,7 +4,9 @@
  * While the device is off (or unavailable) the buttons are idle: not pressable, greyed like
  * HA's disabled buttons, and a lit one keeps its filled button, in grey.
  * In:  create(handlers) with handlers.toggleOption(key)
- *      update(el, view) with view.options = [{ key, label, path, on }], view.optionsReady,
+ * An option's icon is option.icon (an icon name picked in the card's settings, drawn by HA's
+ * ha-icon) or else option.path (built in); with neither, its label is shown as words.
+ *      update(el, view) with view.options = [{ key, label, path, icon, on }], view.optionsReady,
  *      view.dial.disabled
  * Out: a div.options (hidden when there are none)
  */
@@ -14,7 +16,11 @@ function optionButton(option) {
   b.dataset.control = "option";
   b.label = option.label;
   b.title = option.label;
-  if (option.path) {
+  if (option.icon) {
+    const i = document.createElement("ha-icon");
+    i.icon = option.icon;
+    b.append(i);
+  } else if (option.path) {
     const i = document.createElement("ha-svg-icon");
     i.path = option.path;
     b.append(i);
@@ -42,7 +48,7 @@ export function create(handlers) {
 }
 
 export function update(el, view) {
-  const keys = view.options.map((o) => o.key).join("|");
+  const keys = view.options.map((o) => `${o.key}=${o.label}=${o.icon || ""}`).join("|"); /* rebuilt when a key, name or icon changes */
   if (el.dataset.keys !== keys) {
     el.replaceChildren(...view.options.map(optionButton));
     el.dataset.keys = keys;

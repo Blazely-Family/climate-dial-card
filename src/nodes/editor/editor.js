@@ -6,7 +6,7 @@
  * show as all ticked, and tidied on the way out (editor-tidy).
  */
 import { readFacts, findOffers } from "../pipeline.js";
-import { buildSchema, LABELS, levelLabel } from "./editor-schema.js";
+import { buildSchema, LABELS, fieldLabel } from "./editor-schema.js";
 import { fillDefaults, tidy } from "./editor-tidy.js";
 
 export class ClimateDialCardEditor extends HTMLElement {
@@ -25,7 +25,7 @@ export class ClimateDialCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     this._found = found;
-    this._form.computeLabel = (s) => LABELS[s.name] || levelLabel(found, s.name);
+    this._form.computeLabel = (s) => LABELS[s.name] || fieldLabel(found, s.name);
     this._form.hass = this._hass;
     this._form.schema = buildSchema(found);
     this._form.data = fillDefaults(this._config, found);

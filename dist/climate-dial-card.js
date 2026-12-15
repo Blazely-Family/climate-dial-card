@@ -94,8 +94,7 @@ __export(climate_modes_exports, {
 
 // node_modules/@mdi/js/mdi.js
 var mdiAccountArrowRight = "M18 16H14V18H18V20L21 17L18 14V16M11 4C8.8 4 7 5.8 7 8S8.8 12 11 12 15 10.2 15 8 13.2 4 11 4M11 14C6.6 14 3 15.8 3 18V20H12.5C12.2 19.2 12 18.4 12 17.5C12 16.3 12.3 15.2 12.9 14.1C12.3 14.1 11.7 14 11 14";
-var mdiAirPurifier = "M11,9A4,4 0 0,1 15,13A4,4 0 0,1 11,17A4,4 0 0,1 7,13A4,4 0 0,1 11,9M11,11A2,2 0 0,0 9,13A2,2 0 0,0 11,15A2,2 0 0,0 13,13A2,2 0 0,0 11,11M7,4H14A4,4 0 0,1 18,8V9H16V8A2,2 0 0,0 14,6H7A2,2 0 0,0 5,8V20H16V18H18V22H3V8A4,4 0 0,1 7,4M16,11C18.5,11 18.5,9 21,9V11C18.5,11 18.5,13 16,13V11M16,15C18.5,15 18.5,13 21,13V15C18.5,15 18.5,17 16,17V15Z";
-var mdiArrowOscillating = "M6 14H9L5 18L1 14H4C4 11.3 5.7 6.6 11 6.1V8.1C7.6 8.6 6 11.9 6 14M20 14C20 11.3 18.3 6.6 13 6.1V8.1C16.4 8.7 18 11.9 18 14H15L19 18L23 14H20Z";
+var mdiArrowUDownLeft = "M20 10.5V18H18V10.5C18 8 16 6 13.5 6S9 8 9 10.5V16.17L12.09 13.09L13.5 14.5L8 20L2.5 14.5L3.91 13.08L7 16.17V10.5C7 6.91 9.91 4 13.5 4S20 6.91 20 10.5Z";
 var mdiClose = "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z";
 var mdiFan = "M12,11A1,1 0 0,0 11,12A1,1 0 0,0 12,13A1,1 0 0,0 13,12A1,1 0 0,0 12,11M12.5,2C17,2 17.11,5.57 14.75,6.75C13.76,7.24 13.32,8.29 13.13,9.22C13.61,9.42 14.03,9.73 14.35,10.13C18.05,8.13 22.03,8.92 22.03,12.5C22.03,17 18.46,17.1 17.28,14.73C16.78,13.74 15.72,13.3 14.79,13.11C14.59,13.59 14.28,14 13.88,14.34C15.87,18.03 15.08,22 11.5,22C7,22 6.91,18.42 9.27,17.24C10.25,16.75 10.69,15.71 10.89,14.79C10.4,14.59 9.97,14.27 9.65,13.87C5.96,15.85 2,15.07 2,11.5C2,7 5.56,6.89 6.74,9.26C7.24,10.25 8.29,10.68 9.22,10.87C9.41,10.39 9.73,9.97 10.14,9.65C8.15,5.96 8.94,2 12.5,2Z";
 var mdiFire = "M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2M14.5 17.5C14.22 17.74 13.76 18 13.4 18.1C12.28 18.5 11.16 17.94 10.5 17.28C11.69 17 12.4 16.12 12.61 15.23C12.78 14.43 12.46 13.77 12.33 13C12.21 12.26 12.23 11.63 12.5 10.94C12.69 11.32 12.89 11.7 13.13 12C13.9 13 15.11 13.44 15.37 14.8C15.41 14.94 15.43 15.08 15.43 15.23C15.46 16.05 15.1 16.95 14.5 17.5H14.5Z";
@@ -107,6 +106,7 @@ var mdiPower = "M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A
 var mdiPowerSleep = "M18.73,18C15.4,21.69 9.71,22 6,18.64C2.33,15.31 2.04,9.62 5.37,5.93C6.9,4.25 9,3.2 11.27,3C7.96,6.7 8.27,12.39 12,15.71C13.63,17.19 15.78,18 18,18C18.25,18 18.5,18 18.73,18Z";
 var mdiRadiator = "M7.95,3L6.53,5.19L7.95,7.4H7.94L5.95,10.5L4.22,9.6L5.64,7.39L4.22,5.19L6.22,2.09L7.95,3M13.95,2.89L12.53,5.1L13.95,7.3L13.94,7.31L11.95,10.4L10.22,9.5L11.64,7.3L10.22,5.1L12.22,2L13.95,2.89M20,2.89L18.56,5.1L20,7.3V7.31L18,10.4L16.25,9.5L17.67,7.3L16.25,5.1L18.25,2L20,2.89M2,22V14A2,2 0 0,1 4,12H20A2,2 0 0,1 22,14V22H20V20H4V22H2M6,14A1,1 0 0,0 5,15V17A1,1 0 0,0 6,18A1,1 0 0,0 7,17V15A1,1 0 0,0 6,14M10,14A1,1 0 0,0 9,15V17A1,1 0 0,0 10,18A1,1 0 0,0 11,17V15A1,1 0 0,0 10,14M14,14A1,1 0 0,0 13,15V17A1,1 0 0,0 14,18A1,1 0 0,0 15,17V15A1,1 0 0,0 14,14M18,14A1,1 0 0,0 17,15V17A1,1 0 0,0 18,18A1,1 0 0,0 19,17V15A1,1 0 0,0 18,14Z";
 var mdiRocketLaunch = "M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M21.61 2.39C21.61 2.39 16.66 .269 11 5.93C8.81 8.12 7.5 10.53 6.65 12.64C6.37 13.39 6.56 14.21 7.11 14.77L9.24 16.89C9.79 17.45 10.61 17.63 11.36 17.35C13.5 16.53 15.88 15.19 18.07 13C23.73 7.34 21.61 2.39 21.61 2.39M14.54 9.46C13.76 8.68 13.76 7.41 14.54 6.63S16.59 5.85 17.37 6.63C18.14 7.41 18.15 8.68 17.37 9.46C16.59 10.24 15.32 10.24 14.54 9.46M8.88 16.53L7.47 15.12L8.88 16.53M6.24 22L9.88 18.36C9.54 18.27 9.21 18.12 8.91 17.91L4.83 22H6.24M2 22H3.41L8.18 17.24L6.76 15.83L2 20.59V22M2 19.17L6.09 15.09C5.88 14.79 5.73 14.47 5.64 14.12L2 17.76V19.17Z";
+var mdiRotate360 = "M12 7C6.5 7 2 9.2 2 12C2 14.2 4.9 16.1 9 16.8V20L13 16L9 12V14.7C5.8 14.1 4 12.8 4 12C4 10.9 7 9 12 9S20 10.9 20 12C20 12.7 18.5 13.9 16 14.5V16.6C19.5 15.8 22 14.1 22 12C22 9.2 17.5 7 12 7Z";
 var mdiSnowflake = "M20.79,13.95L18.46,14.57L16.46,13.44V10.56L18.46,9.43L20.79,10.05L21.31,8.12L19.54,7.65L20,5.88L18.07,5.36L17.45,7.69L15.45,8.82L13,7.38V5.12L14.71,3.41L13.29,2L12,3.29L10.71,2L9.29,3.41L11,5.12V7.38L8.5,8.82L6.5,7.69L5.92,5.36L4,5.88L4.47,7.65L2.7,8.12L3.22,10.05L5.55,9.43L7.55,10.56V13.45L5.55,14.58L3.22,13.96L2.7,15.89L4.47,16.36L4,18.12L5.93,18.64L6.55,16.31L8.55,15.18L11,16.62V18.88L9.29,20.59L10.71,22L12,20.71L13.29,22L14.7,20.59L13,18.88V16.62L15.5,15.17L17.5,16.3L18.12,18.63L20,18.12L19.53,16.35L21.3,15.88L20.79,13.95M9.5,10.56L12,9.11L14.5,10.56V13.44L12,14.89L9.5,13.44V10.56Z";
 var mdiSofa = "M12.5 7C12.5 5.89 13.39 5 14.5 5H18C19.1 5 20 5.9 20 7V9.16C18.84 9.57 18 10.67 18 11.97V14H12.5V7M6 11.96V14H11.5V7C11.5 5.89 10.61 5 9.5 5H6C4.9 5 4 5.9 4 7V9.15C5.16 9.56 6 10.67 6 11.96M20.66 10.03C19.68 10.19 19 11.12 19 12.12V15H5V12C5 10.9 4.11 10 3 10S1 10.9 1 12V17C1 18.1 1.9 19 3 19V21H5V19H19V21H21V19C22.1 19 23 18.1 23 17V12C23 10.79 21.91 9.82 20.66 10.03Z";
 var mdiSunSnowflakeVariant = "M12.92 1.58L11.18 2.58L12.39 4.67L11.8 6.85L9 7.6L7.38 6L7.42 3.59L5.43 3.59L5.43 5.42L3.59 5.42L3.6 7.42L6 7.42L7.65 9.03L6.9 11.82L4.68 12.4L2.59 11.2L1.59 12.93L3.17 13.84L2.26 15.42L4 16.42L5.19 14.33L7.42 13.75L7.92 14.26L9.32 12.86L8.78 12.32L9.53 9.54L12.32 8.78L12.85 9.32L14.26 7.91L13.73 7.37L14.32 5.19L16.41 4L15.41 2.25L13.83 3.16L12.92 1.58M20.72 4L4 20.72L5.27 22L10.16 17.11C10.63 17.43 11.15 17.68 11.71 17.83C14.38 18.55 17.12 16.96 17.83 14.29C18.22 12.86 17.93 11.36 17.11 10.16L22 5.27L20.72 4M18.74 9C19.18 9.63 19.53 10.38 19.75 11.19C19.97 12 20.03 12.81 19.96 13.61L22.65 10.41L18.74 9M19.32 15.95C19 16.67 18.5 17.35 17.93 17.94C17.34 18.53 16.66 19 15.96 19.34L20.05 20.06L19.32 15.95M9 18.71L10.41 22.66L13.59 19.95C12.81 20 12 19.97 11.19 19.76C10.36 19.54 9.62 19.17 9 18.71Z";
@@ -122,9 +122,10 @@ var ICONS = {
   plus: mdiPlus,
   thermometer: mdiThermometer,
   water: mdiWater,
-  swing: mdiArrowOscillating,
-  reverse: mdiAirPurifier,
-  /* on a purifier fan, reverse sends the air out the back: purify without a breeze. Arrow icons read too much like swing. */
+  swing: mdiRotate360,
+  /* the body turning on its own axis */
+  reverse: mdiArrowUDownLeft,
+  /* a U-turn: one arrow, so it does not read like the swing pair. A card can pick its own (option_icons). */
   close: mdiClose
 };
 var MODE_ICONS = {
@@ -403,7 +404,13 @@ function keep(items, wanted, keyOf) {
 }
 function pickItems(found, config) {
   const modes = keep(found.modes, config.modes, (m) => m.value).sort((a, b) => rank(a.value) - rank(b.value));
-  const options = keep(found.options, config.options, (o) => o.key);
+  const optionNames = config.option_names || {};
+  const optionIcons = config.option_icons || {};
+  const options = keep(found.options, config.options, (o) => o.key).map((o) => ({
+    ...o,
+    label: optionNames[o.key] ? String(optionNames[o.key]) : o.label,
+    icon: optionIcons[o.key] ? String(optionIcons[o.key]) : null
+  }));
   let levels = null;
   if (found.levels) {
     const names = config.level_names || {};
@@ -629,7 +636,7 @@ var STYLES = `
   .fan-button .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fan-button .fan-icon { flex: none; margin-inline-end: 4px; --mdc-icon-size: 20px; }
   /* The wedge: the faint one is the whole range, the solid one is cut off at the speed. */
-  .gauge { position: relative; flex: none; width: var(--cdc-fan-value-width); height: 16px; }
+  .gauge { position: relative; flex: none; width: var(--cdc-fan-value-width); height: 12px; }
   .gauge span { position: absolute; inset: 0; }
   .gauge svg { display: block; width: 100%; height: 100%; }
   .gauge .range { opacity: .25; }
@@ -1030,7 +1037,7 @@ __export(render_fan_button_exports, {
 });
 
 // src/nodes/render/fan-gauge.js
-var WEDGE = `<svg viewBox="0 0 34 16" aria-hidden="true"><path d="M2 14.5 L32 14.5 L32 2.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+var WEDGE = `<svg viewBox="0 0 34 12" aria-hidden="true"><path d="M1.5 10.5 L32.5 10.5 L32.5 1.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
 function fanGauge() {
   const el = document.createElement("span");
   el.className = "gauge";
@@ -1084,7 +1091,11 @@ function optionButton(option) {
   b.dataset.control = "option";
   b.label = option.label;
   b.title = option.label;
-  if (option.path) {
+  if (option.icon) {
+    const i = document.createElement("ha-icon");
+    i.icon = option.icon;
+    b.append(i);
+  } else if (option.path) {
     const i = document.createElement("ha-svg-icon");
     i.path = option.path;
     b.append(i);
@@ -1110,7 +1121,7 @@ function create6(handlers) {
   return el;
 }
 function update6(el, view) {
-  const keys = view.options.map((o) => o.key).join("|");
+  const keys = view.options.map((o) => `${o.key}=${o.label}=${o.icon || ""}`).join("|");
   if (el.dataset.keys !== keys) {
     el.replaceChildren(...view.options.map(optionButton));
     el.dataset.keys = keys;
@@ -1305,6 +1316,9 @@ function update10(el, view) {
 
 // src/nodes/editor/editor-tidy.js
 var SHORTCUT_SLOTS = [1, 2, 3];
+var OPTION_NAME = "option_name:";
+var OPTION_ICON = "option_icon:";
+var OPTION_MAPS = { [OPTION_NAME]: "option_names", [OPTION_ICON]: "option_icons" };
 var LISTS = {
   modes: (found) => found.modes.map((m) => m.value),
   options: (found) => found.options.map((o) => o.key),
@@ -1318,6 +1332,10 @@ function fillDefaults(config, found) {
     data[`shortcut_${i + 1}_level`] = String(s.level);
   });
   delete data.shortcuts;
+  for (const [prefix, key] of Object.entries(OPTION_MAPS)) {
+    for (const [option, value] of Object.entries(config[key] || {})) data[prefix + option] = value;
+    delete data[key];
+  }
   data.glow = config.glow !== false;
   return data;
 }
@@ -1343,6 +1361,16 @@ function tidy(data, found) {
   }
   if (shortcuts.length) out.shortcuts = shortcuts;
   else delete out.shortcuts;
+  for (const [prefix, key] of Object.entries(OPTION_MAPS)) {
+    const map = {};
+    for (const field of Object.keys(out).filter((f) => f.startsWith(prefix))) {
+      const value = String(out[field] ?? "").trim();
+      if (value) map[field.slice(prefix.length)] = value;
+      delete out[field];
+    }
+    if (Object.keys(map).length) out[key] = map;
+    else delete out[key];
+  }
   if (out.glow !== false) delete out.glow;
   delete out.level_display;
   for (const key of Object.keys(out)) if (out[key] === "" || out[key] == null) delete out[key];
@@ -1398,6 +1426,12 @@ function buildSchema(found) {
       schema: levels.map((l) => ({ name: l.key, selector: { text: {} } }))
     });
   }
+  if (found.options.length) {
+    schema.push({ type: "expandable", flatten: true, title: "Option buttons: name and icon (blank = default)", schema: found.options.map((o) => ({ type: "grid", name: "", schema: [
+      { name: OPTION_NAME + o.key, selector: { text: {} } },
+      { name: OPTION_ICON + o.key, selector: { icon: {} } }
+    ] })) });
+  }
   const speeds = levels.filter((l) => !l.auto);
   if (speeds.length > MAX_BUTTON_SPEEDS) {
     const levelOptions = opts(speeds, (l) => l.key, (l) => l.name);
@@ -1419,6 +1453,16 @@ function levelLabel(found, key) {
   const level = found.levels?.levels.find((l) => l.key === key);
   if (!level) return key;
   return level.name === key ? level.name : `${level.name} (${key})`;
+}
+function optionLabel(found, field, word) {
+  const option = found.options.find((o) => o.key === field);
+  return `${option ? option.label : field} ${word}`;
+}
+function fieldLabel(found, name) {
+  if (!name) return void 0;
+  if (name.startsWith(OPTION_NAME)) return optionLabel(found, name.slice(OPTION_NAME.length), "name");
+  if (name.startsWith(OPTION_ICON)) return optionLabel(found, name.slice(OPTION_ICON.length), "icon");
+  return levelLabel(found, name);
 }
 
 // src/nodes/editor/editor.js
@@ -1443,7 +1487,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
       this.appendChild(this._form);
     }
     this._found = found;
-    this._form.computeLabel = (s) => LABELS[s.name] || levelLabel(found, s.name);
+    this._form.computeLabel = (s) => LABELS[s.name] || fieldLabel(found, s.name);
     this._form.hass = this._hass;
     this._form.schema = buildSchema(found);
     this._form.data = fillDefaults(this._config, found);
@@ -1451,7 +1495,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.9";
+var VERSION = "0.2.10";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };

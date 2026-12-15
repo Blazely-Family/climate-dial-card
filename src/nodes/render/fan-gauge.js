@@ -1,11 +1,12 @@
 /**
  * fan-gauge: the small wedge on the fan button, the shape of a volume ramp: low at the left,
  * rising to the right. A faint wedge shows the whole range; a solid one on top is cut off at
- * the current speed. Drawn in the button's own text colour.
+ * the current speed. Drawn in the button's own text colour, and sized so its base sits on the
+ * baseline of the word that takes its place ("Auto"): the two read as one line.
  * In:  fanGauge() makes one; setFanGauge(el, share) with share 0..1, or null to hide it
  * Out: a span.gauge
  */
-const WEDGE = `<svg viewBox="0 0 34 16" aria-hidden="true"><path d="M2 14.5 L32 14.5 L32 2.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+const WEDGE = `<svg viewBox="0 0 34 12" aria-hidden="true"><path d="M1.5 10.5 L32.5 10.5 L32.5 1.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
 
 export function fanGauge() {
   const el = document.createElement("span");

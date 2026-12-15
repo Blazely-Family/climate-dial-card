@@ -53,6 +53,8 @@ modes: [off, fan_only, heat]         # optional: which mode buttons, unset = all
 options: [swing, "fan_preset:sleep"] # optional: which option buttons, unset = all
 levels: [auto, "20", "50", "80", "100"]   # optional: which fan levels, unset = all
 level_names: { "20": Low, "50": Medium, "80": High, "100": Max }   # optional
+option_names: { reverse: Diffused }          # optional: your own name for an option button
+option_icons: { reverse: "mdi:air-purifier" }   # optional: your own icon for an option button
 shortcuts:                           # optional: the buttons under the fan slider
   - { name: Quiet, level: "10" }
   - { name: Normal, level: "50" }
