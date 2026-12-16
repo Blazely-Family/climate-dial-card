@@ -249,6 +249,8 @@ test("a room temperature sensor with many decimals is rounded (display precision
   const states = { "sensor.avg": { state: "21.33333", attributes: {} } };
   assert.equal(readTemperature({ states }, { temperature_entity: "sensor.avg" }), 21.3);
   assert.equal(readTemperature({ states, entities: { "sensor.avg": { display_precision: 0 } } }, { temperature_entity: "sensor.avg" }), 21);
+});
+
 test("room temperature readouts show one decimal at most", async () => {
   const { readTemperature } = await import("../src/nodes/read-temperature.js");
   const states = { "sensor.avg": { state: "25.525", attributes: {} } };
