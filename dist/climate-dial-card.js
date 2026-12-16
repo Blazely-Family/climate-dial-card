@@ -1533,7 +1533,7 @@ function place(fill, shape) {
   if (fill.getAttribute("d") !== d) {
     fill.setAttribute("d", d);
     fill.setAttribute("pathLength", lengthOf(deg).toFixed(2));
-    fill.style.setProperty("--arc-length", lengthOf(deg).toFixed(2));
+    fill.style.setProperty("--arc-length", `${lengthOf(deg).toFixed(2)}px`);
   }
   return true;
 }
@@ -2261,7 +2261,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.3.2";
+var VERSION = "0.3.3";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var ONE_ROW_MAX_PX = 90;
