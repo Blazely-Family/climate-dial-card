@@ -18,10 +18,10 @@ const purifierHass = (change = () => {}) => {
   return hassWith(states, purifierEntities);
 };
 
-test("a plain fan gets the fan layout: one row of Off, presets and speeds, no fan row", () => {
+test("a plain fan gets the fan layout: one row of Off, presets (Sleep before Auto) and speeds, no fan row", () => {
   const v = buildView(purifierHass(), { entity: P }, null);
   assert.equal(v.layout, "fan");
-  assert.deepEqual(v.modes.map((m) => m.value), ["off", "preset:auto", "preset:sleep", "speed:1", "speed:2", "speed:3"]);
+  assert.deepEqual(v.modes.map((m) => m.value), ["off", "preset:sleep", "preset:auto", "speed:1", "speed:2", "speed:3"]);
   assert.equal(v.mode, "preset:auto");
   assert.equal(v.levels, null);
   assert.deepEqual(v.options, []);

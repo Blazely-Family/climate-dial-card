@@ -304,13 +304,28 @@ var fan_device_modes_exports = {};
 __export(fan_device_modes_exports, {
   detect: () => detect3
 });
+
+// src/nodes/sleep-before-auto.js
+var SLEEP_NAMES = ["sleep", "sleep_wind", "night"];
+var isSleep = (name) => SLEEP_NAMES.includes(String(name).toLowerCase());
+var isAuto = (name) => String(name).toLowerCase() === "auto";
+function sleepBeforeAuto(items, nameOf) {
+  const autoAt = items.findIndex((item) => isAuto(nameOf(item)));
+  const sleepAt = items.findIndex((item) => isSleep(nameOf(item)));
+  if (autoAt === -1 || sleepAt === -1 || sleepAt < autoAt) return items;
+  const rest = items.filter((_, i) => i !== sleepAt);
+  rest.splice(autoAt, 0, items[sleepAt]);
+  return rest;
+}
+
+// src/nodes/modes/fan-device-modes.js
 var MAX_ROW_SPEEDS = 4;
 function detect3(facts) {
   const fan = facts.fan;
   if (facts.climate || !fan) return [];
   const modes = [{ value: "off", label: "Off", path: MODE_ICONS.off }];
   if (fan.canPreset) {
-    for (const p of fan.presets) {
+    for (const p of sleepBeforeAuto(fan.presets, (name) => name)) {
       modes.push({ value: `preset:${p}`, label: presetName(p), path: PRESET_ICONS[String(p).toLowerCase()] });
     }
   }
@@ -371,14 +386,14 @@ var climate_fan_modes_exports = {};
 __export(climate_fan_modes_exports, {
   detect: () => detect5
 });
-var isAuto = (mode) => String(mode).toLowerCase() === "auto";
+var isAuto2 = (mode) => String(mode).toLowerCase() === "auto";
 function detect5(facts) {
   const c = facts.climate;
   if (!c || c.fanModes.length === 0) return null;
-  const levels = c.fanModes.map((mode) => ({
+  const levels = sleepBeforeAuto(c.fanModes, (mode) => mode).map((mode) => ({
     key: String(mode),
-    name: isAuto(mode) ? "Auto" : tidyName(mode),
-    auto: isAuto(mode),
+    name: isAuto2(mode) ? "Auto" : tidyName(mode),
+    auto: isAuto2(mode),
     run: (hass) => callService(hass, "climate.set_fan_mode", c.id, { fan_mode: mode })
   }));
   return { levels, current: c.fanMode != null ? String(c.fanMode) : null };
@@ -2261,7 +2276,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.3.3";
+var VERSION = "0.3.4";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var ONE_ROW_MAX_PX = 90;

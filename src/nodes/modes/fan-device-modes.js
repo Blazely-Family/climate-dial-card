@@ -1,7 +1,7 @@
 /**
  * modes/fan-device-modes: the mode buttons of a plain fan (a purifier, no climate side): Off,
- * then each of its presets (e.g. Auto, Sleep), then each speed, all in the one row, since
- * there is no dial or fan row on this kind of card.
+ * then each of its presets (Sleep before Auto, see sleep-before-auto), then each speed, all in
+ * the one row, since there is no dial or fan row on this kind of card.
  * In:  facts
  * Out: [] when the card has a climate entity, else [{ value, label, path? }]
  *      values: "off", "preset:<name>", "speed:<n>" (n = 1..steps)
@@ -10,6 +10,7 @@
  */
 import { MODE_ICONS, PRESET_ICONS } from "../icons.js";
 import { presetName } from "../names.js";
+import { sleepBeforeAuto } from "../sleep-before-auto.js";
 
 const MAX_ROW_SPEEDS = 4;
 
@@ -18,7 +19,7 @@ export function detect(facts) {
   if (facts.climate || !fan) return [];
   const modes = [{ value: "off", label: "Off", path: MODE_ICONS.off }];
   if (fan.canPreset) {
-    for (const p of fan.presets) {
+    for (const p of sleepBeforeAuto(fan.presets, (name) => name)) {
       modes.push({ value: `preset:${p}`, label: presetName(p), path: PRESET_ICONS[String(p).toLowerCase()] });
     }
   }
