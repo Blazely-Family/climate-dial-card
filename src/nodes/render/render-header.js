@@ -1,8 +1,10 @@
 /**
  * render-header: the top line of a plain fan (purifier) card, set like a tile card: an icon,
  * the name, and one line of words under it, e.g. "Auto · Air good", with a filter icon at the
- * end only when a filter is due. Pressing the icon turns the fan on or off.
- * In:  create(handlers) with handlers.toggleFan()
+ * end only when a filter is due. Pressing the icon turns the fan on or off. Pressing the name
+ * asks for the mode row (handlers.openRow); the card only acts on it when it is one row tall,
+ * where the header and the mode row take turns.
+ * In:  create(handlers) with handlers.toggleFan(), handlers.openRow() (returns true when it opened)
  *      update(el, view) with view.name, view.look ({ word, path }), view.air, view.filter,
  *      view.tone, view.running
  * Out: a div.header (the card shows it only on the "fan" layout)
@@ -17,6 +19,7 @@ export function create(handlers) {
     + `<span class="sep">·</span><span class="air"></span><ha-svg-icon class="filter-due"></ha-svg-icon></div></div>`;
   el.querySelector(".filter-due").path = ICONS.filter;
   el.querySelector("button").addEventListener("click", (e) => { e.stopPropagation(); handlers.toggleFan(); });
+  el.querySelector(".info").addEventListener("click", (e) => { if (handlers.openRow()) e.stopPropagation(); });
   return el;
 }
 

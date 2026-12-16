@@ -1136,9 +1136,19 @@ var STYLES = `
   .header { display: none; flex: none; align-items: center; gap: 10px; min-width: 0; height: var(--cdc-row-height); }
   .body[data-layout="fan"] .header { display: flex; }
   .body[data-layout="fan"] .upper { display: none; }
-  .body[data-layout="fan"] { justify-content: space-between; container-type: size; }
-  @container (max-height: 90px) { .body[data-layout="fan"] .mode-row { display: none; } .body[data-layout="fan"] { justify-content: center; } }
-  .fan-icon-button { all: unset; cursor: pointer; flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent;
+  .body[data-layout="fan"] { justify-content: space-between; }
+  /* One row tall: just the header. A tap on the name swaps it for the mode row (like the dial
+     card's fan strip); it swaps back after a pick or a few seconds. */
+  ha-card { container: card / size; }
+  @container card (max-height: 90px) {
+    .body[data-layout="fan"] { justify-content: center; padding: 10px; }
+    .body[data-layout="fan"] .mode-row { display: none; }
+    .body[data-layout="fan"].row-open .header { display: none; }
+    .body[data-layout="fan"].row-open .mode-row { display: flex; animation: cdc-rise .3s var(--cdc-ease); }
+    .body[data-layout="fan"] .header .info { cursor: pointer; }
+  }
+  /* The icon is a square button with the rows' corner radius, like the card's other buttons. */
+  .fan-icon-button { all: unset; cursor: pointer; flex: none; width: var(--cdc-row-height); height: var(--cdc-row-height); border-radius: var(--cdc-radius); box-sizing: border-box; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent;
                      --mdc-icon-size: 22px; color: var(--cdc-icon-color); background: color-mix(in srgb, var(--cdc-icon-color) 20%, transparent); transition: color .3s, background-color .3s; }
   .header .info { min-width: 0; flex: 1; }
   .header .name { font-size: var(--ha-tile-info-primary-font-size, var(--ha-font-size-m, 14px)); line-height: var(--ha-tile-info-primary-line-height, var(--ha-line-height-normal, 20px)); font-weight: var(--ha-tile-info-primary-font-weight, var(--ha-font-weight-medium, 500)); letter-spacing: var(--ha-tile-info-primary-letter-spacing, 0.1px); color: var(--ha-tile-info-primary-color, var(--primary-text-color)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1852,6 +1862,9 @@ function create11(handlers) {
     e.stopPropagation();
     handlers.toggleFan();
   });
+  el.querySelector(".info").addEventListener("click", (e) => {
+    if (handlers.openRow()) e.stopPropagation();
+  });
   return el;
 }
 function update11(el, view) {
@@ -2219,6 +2232,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 var VERSION = "0.3.0";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
+var ONE_ROW_MAX_PX = 90;
 var PARTS = { glow: render_glow_exports, header: render_header_exports, readingArcs: render_reading_arcs_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };
 var ClimateDialCard = class extends HTMLElement {
   static getConfigElement() {
@@ -2279,13 +2293,29 @@ var ClimateDialCard = class extends HTMLElement {
       },
       toggleFan: () => toggleFan(this._hass, this._view.facts),
       /* no hold: turning on resumes whatever mode the fan had */
-      setMode: (mode) => this._holds.hold("mode", mode, setMode(this._hass, this._view.facts, mode), recheck),
+      openRow: () => this._openRow(),
+      setMode: (mode) => {
+        this._holds.hold("mode", mode, setMode(this._hass, this._view.facts, mode), recheck);
+        this._closeRow();
+      },
       toggleOption: (key) => {
         const option = this._view.options.find((o) => o.key === key);
         if (!option || `option:${key}` in this._holds.held) return;
         this._holds.hold(`option:${key}`, !option.on, option.run(this._hass), recheck);
       }
     };
+  }
+  /** One-row plain fan card: swap the header for the mode row until a pick or PICKER_CLOSE_MS. Out: true when it opened. */
+  _openRow() {
+    if (this._view?.layout !== "fan" || this._card.clientHeight > ONE_ROW_MAX_PX) return false;
+    this._body.classList.add("row-open");
+    clearTimeout(this._rowTimer);
+    this._rowTimer = setTimeout(() => this._closeRow(), PICKER_CLOSE_MS);
+    return true;
+  }
+  _closeRow() {
+    clearTimeout(this._rowTimer);
+    this._body?.classList.remove("row-open");
   }
   _setPicker(open) {
     this._pickerOpen = open && Boolean(this._view?.fanReady);

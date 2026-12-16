@@ -51,7 +51,7 @@ async function drawCards(fx) {
   // [title, [[config, hass, width, height] | column of them]]
   const rows = [
     ["Purifier, 2 rows (bedroom size, 9 columns of 36): Auto, Speed 2, Off, filter due + moderate air", [[purCfg, purAuto, 232, h(2)], [purCfg, purSpeed, 232, h(2)], [purCfg, purOff, 232, h(2)], [purCfg, purDue, 232, h(2)]]],
-    ["Purifier, 1 row (kitchen size, 6 columns of 12)", [[purCfg, purAuto, 232, h(1)], [purCfg, purSpeed, 232, h(1)], [purCfg, purOff, 232, h(1)], [purCfg, purDue, 232, h(1)]]],
+    ["Purifier, 1 row (kitchen size, 6 columns of 12): Auto, Speed 2, Off, filter due; last one after a tap on its name", [[purCfg, purAuto, 232, h(1)], [purCfg, purSpeed, 232, h(1)], [purCfg, purOff, 232, h(1)], [purCfg, purDue, 232, h(1)], [purCfg, pur(), 232, h(1)]]],
     ["Kitchen column: ducted unit (air from the purifier) over the 1-row purifier  |  Fan heater with its own air + filter sensors: off (triptych), fan only, heating", [
       [[hallCfg, ductedOff, 232, h(4)], [purCfg, ductedOff, 232, h(1)]],
       [[hallCfg, ductedCool, 232, h(4)], [purCfg, ductedCool, 232, h(1)]],
@@ -88,13 +88,17 @@ async function drawCards(fx) {
       } else place(row, item);
     }
   }
-  await new Promise((r) => setTimeout(r, 3000));
+  await new Promise((r) => setTimeout(r, 2500));
+  // Open the mode row on the fifth one-row purifier card (a tap on its name).
+  const oneRow = [...root.querySelectorAll("climate-dial-card")].filter((c) => c.parentElement.style.height === `${h(1)}px`);
+  oneRow[4]?.shadowRoot.querySelector(".header .info")?.click();
+  await new Promise((r) => setTimeout(r, 600));
 }
 
 (async () => {
   const fx = await import(path.resolve(__dirname, "../fixtures.js"));
   const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1240, height: 1000 }, deviceScaleFactor: 2, storageState: HA_STATE });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2, storageState: HA_STATE });
   const page = await context.newPage();
   page.on("console", (m) => { if (m.type() === "error") console.log("page error:", m.text().slice(0, 300)); });
   await page.addInitScript((theme) => localStorage.setItem("selectedTheme", JSON.stringify(theme ? { theme, dark: true } : { dark: true })), HA_THEME);

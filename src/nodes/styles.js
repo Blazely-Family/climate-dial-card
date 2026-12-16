@@ -187,9 +187,19 @@ export const STYLES = `
   .header { display: none; flex: none; align-items: center; gap: 10px; min-width: 0; height: var(--cdc-row-height); }
   .body[data-layout="fan"] .header { display: flex; }
   .body[data-layout="fan"] .upper { display: none; }
-  .body[data-layout="fan"] { justify-content: space-between; container-type: size; }
-  @container (max-height: 90px) { .body[data-layout="fan"] .mode-row { display: none; } .body[data-layout="fan"] { justify-content: center; } }
-  .fan-icon-button { all: unset; cursor: pointer; flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent;
+  .body[data-layout="fan"] { justify-content: space-between; }
+  /* One row tall: just the header. A tap on the name swaps it for the mode row (like the dial
+     card's fan strip); it swaps back after a pick or a few seconds. */
+  ha-card { container: card / size; }
+  @container card (max-height: 90px) {
+    .body[data-layout="fan"] { justify-content: center; padding: 10px; }
+    .body[data-layout="fan"] .mode-row { display: none; }
+    .body[data-layout="fan"].row-open .header { display: none; }
+    .body[data-layout="fan"].row-open .mode-row { display: flex; animation: cdc-rise .3s var(--cdc-ease); }
+    .body[data-layout="fan"] .header .info { cursor: pointer; }
+  }
+  /* The icon is a square button with the rows' corner radius, like the card's other buttons. */
+  .fan-icon-button { all: unset; cursor: pointer; flex: none; width: var(--cdc-row-height); height: var(--cdc-row-height); border-radius: var(--cdc-radius); box-sizing: border-box; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent;
                      --mdc-icon-size: 22px; color: var(--cdc-icon-color); background: color-mix(in srgb, var(--cdc-icon-color) 20%, transparent); transition: color .3s, background-color .3s; }
   .header .info { min-width: 0; flex: 1; }
   .header .name { font-size: var(--ha-tile-info-primary-font-size, var(--ha-font-size-m, 14px)); line-height: var(--ha-tile-info-primary-line-height, var(--ha-line-height-normal, 20px)); font-weight: var(--ha-tile-info-primary-font-weight, var(--ha-font-weight-medium, 500)); letter-spacing: var(--ha-tile-info-primary-letter-spacing, 0.1px); color: var(--ha-tile-info-primary-color, var(--primary-text-color)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

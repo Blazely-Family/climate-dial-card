@@ -39,6 +39,8 @@ const VERSION = "0.3.0";
 /** The fan picker closes itself this long after the last touch. */
 const PICKER_CLOSE_MS = 8000;
 const BUMP_MS = 250;
+/** A plain fan card this tall or less is "one row": header only, the mode row on request (matches styles.js). */
+const ONE_ROW_MAX_PX = 90;
 /** Every part, in drawing order. Each has create(handlers) and update(element, view). */
 const PARTS = { glow, header, readingArcs, dial, centre, targetFace, readingsFace, fanFace, fanButton, options, modeRow, fanPicker, fanStrip };
 
@@ -91,7 +93,8 @@ class ClimateDialCard extends HTMLElement {
         if (close) this._setPicker(false); else this._armPickerClose();
       },
       toggleFan: () => toggleFan(this._hass, this._view.facts), /* no hold: turning on resumes whatever mode the fan had */
-      setMode: (mode) => this._holds.hold("mode", mode, setMode(this._hass, this._view.facts, mode), recheck),
+      openRow: () => this._openRow(),
+      setMode: (mode) => { this._holds.hold("mode", mode, setMode(this._hass, this._view.facts, mode), recheck); this._closeRow(); },
       toggleOption: (key) => {
         const option = this._view.options.find((o) => o.key === key);
         /* A second press while the first is still on its way is ignored: run() toggles from
@@ -100,6 +103,20 @@ class ClimateDialCard extends HTMLElement {
         this._holds.hold(`option:${key}`, !option.on, option.run(this._hass), recheck);
       },
     };
+  }
+
+  /** One-row plain fan card: swap the header for the mode row until a pick or PICKER_CLOSE_MS. Out: true when it opened. */
+  _openRow() {
+    if (this._view?.layout !== "fan" || this._card.clientHeight > ONE_ROW_MAX_PX) return false;
+    this._body.classList.add("row-open");
+    clearTimeout(this._rowTimer);
+    this._rowTimer = setTimeout(() => this._closeRow(), PICKER_CLOSE_MS);
+    return true;
+  }
+
+  _closeRow() {
+    clearTimeout(this._rowTimer);
+    this._body?.classList.remove("row-open");
   }
 
   _setPicker(open) {
