@@ -29,10 +29,11 @@ test("a plain fan gets the fan layout: one row of Off, presets and speeds, no fa
   assert.equal(v.name, "Den Purifier");
 });
 
-test("a hand-picked speed lights that speed, in red; off lights Off", () => {
+test("a hand-picked speed lights that speed in the fan colour (red is for bad air); off lights Off", () => {
   const speed = buildView(purifierHass((s) => { s[P].attributes.preset_mode = null; s[P].attributes.percentage = 67; }), { entity: P }, null);
   assert.equal(speed.mode, "speed:2");
-  assert.match(speed.tone, /red/);
+  assert.match(speed.tone, /--state-fan-active-color/);
+  assert.equal(speed.look.speed, true);
   assert.equal(speed.look.word, "Speed 2");
   const off = buildView(purifierHass((s) => { s[P].state = "off"; }), { entity: P }, null);
   assert.equal(off.mode, "off");
@@ -81,4 +82,12 @@ test("air_sensors lets a climate card borrow a purifier's readings; without any 
 test("the purifier header's speed wedge follows the fan's speed, and hides while off", () => {
   assert.ok(Math.abs(buildView(purifierHass((s) => { s[P].attributes.preset_mode = null; s[P].attributes.percentage = 67; }), { entity: P }, null).speedGauge - 0.67) < 0.01);
   assert.equal(buildView(purifierHass((s) => { s[P].state = "off"; s[P].attributes.percentage = 0; }), { entity: P }, null).speedGauge, null);
+});
+
+test("borrowed air readings follow their purifier: none while it is off", () => {
+  const states = { ...structuredClone(ducted), ...structuredClone(purifier) };
+  const cfg = { entity: "climate.hall_ac", air_sensors: ["sensor.den_purifier_pm2_5", "sensor.den_purifier_pm10"] };
+  assert.equal(buildView(hassWith(states, purifierEntities), cfg, null).air.band, "good");
+  states[P].state = "off";
+  assert.equal(buildView(hassWith(states, purifierEntities), cfg, null).air, null);
 });
