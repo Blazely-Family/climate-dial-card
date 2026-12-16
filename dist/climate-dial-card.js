@@ -679,17 +679,22 @@ function pickFanDial(levels, pending) {
 }
 
 // src/nodes/pick-reading-arcs.js
-var SCALES = { "\xB0F": { low: 61, high: 82 }, "\xB0C": { low: 16, high: 28 } };
+var TEMPERATURE = { "\xB0F": { low: 41, high: 95 }, "\xB0C": { low: 5, high: 35 } };
 var HUMIDITY = { low: 30, high: 70 };
 var share = (v, low, high) => Math.min(1, Math.max(0, (v - low) / (high - low)));
-function pickReadingArcs(readout, unit) {
+function range(config, minKey, maxKey, fallback) {
+  const num3 = (v) => v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
+  const low = num3(config?.[minKey]) ?? fallback.low;
+  const high = num3(config?.[maxKey]) ?? fallback.high;
+  return low < high ? { low, high } : fallback;
+}
+function pickReadingArcs(readout, unit, config) {
   if (!readout) return { temp: null, hum: null };
-  const s = SCALES[unit] || SCALES["\xB0C"];
-  const t = readout.current;
-  const h = readout.humidity;
+  const t = range(config, "temperature_bar_min", "temperature_bar_max", TEMPERATURE[unit] || TEMPERATURE["\xB0C"]);
+  const h = range(config, "humidity_bar_min", "humidity_bar_max", HUMIDITY);
   return {
-    temp: t == null ? null : { share: share(t, s.low, s.high) },
-    hum: h == null ? null : { share: share(h, HUMIDITY.low, HUMIDITY.high) }
+    temp: readout.current == null ? null : { share: share(readout.current, t.low, t.high) },
+    hum: readout.humidity == null ? null : { share: share(readout.humidity, h.low, h.high) }
   };
 }
 
@@ -765,7 +770,7 @@ function buildView(hass, config, pending, fanPending = null, held = {}) {
     fanOn,
     glow: config.glow,
     readout,
-    arcs: pickReadingArcs(readout, c?.unit),
+    arcs: pickReadingArcs(readout, c?.unit, config),
     dial: !c ? { disabled: true } : face === "fan" ? {
       kind: "fan",
       min: fanDial.min,
@@ -1843,6 +1848,10 @@ var LABELS = {
   shortcut_2_level: "Shortcut 2 speed",
   shortcut_3_name: "Shortcut 3 name",
   shortcut_3_level: "Shortcut 3 speed",
+  temperature_bar_min: "Temperature from",
+  temperature_bar_max: "Temperature to",
+  humidity_bar_min: "Humidity from",
+  humidity_bar_max: "Humidity to",
   tap_action: "Tap on the card (default: nothing)",
   hold_action: "Hold (default: nothing)",
   double_tap_action: "Double tap (default: more info)"
@@ -1890,6 +1899,16 @@ function buildSchema(found) {
       ] }
     ]) });
   }
+  schema.push({ type: "expandable", flatten: true, title: "Reading bars when off (blank = 5 to 35 \xB0C, 30 to 70 %)", schema: [
+    { type: "grid", name: "", schema: [
+      { name: "temperature_bar_min", selector: { number: { mode: "box", step: 1 } } },
+      { name: "temperature_bar_max", selector: { number: { mode: "box", step: 1 } } }
+    ] },
+    { type: "grid", name: "", schema: [
+      { name: "humidity_bar_min", selector: { number: { mode: "box", min: 0, max: 100, step: 1, unit_of_measurement: "%" } } },
+      { name: "humidity_bar_max", selector: { number: { mode: "box", min: 0, max: 100, step: 1, unit_of_measurement: "%" } } }
+    ] }
+  ] });
   schema.push({ type: "expandable", flatten: true, title: "Tap, hold and double tap", schema: [
     { name: "tap_action", selector: { ui_action: {} } },
     { name: "hold_action", selector: { ui_action: {} } },
@@ -1943,7 +1962,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.29";
+var VERSION = "0.2.30";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, readingArcs: render_reading_arcs_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };

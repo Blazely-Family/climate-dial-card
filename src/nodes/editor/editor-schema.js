@@ -4,6 +4,7 @@
  * In:  found = { modes[], options[], levels } (from pipeline.findOffers)
  *      Fans with more than MAX_BUTTON_SPEEDS speeds also get three shortcut slots (name + speed).
  *      Each option button gets a row: its name and its icon (blank = the built-in ones).
+ *      The reading bars' ranges (temperature and humidity, from / to) get a fold-out of their own.
  * Out: an ha-form schema (array), LABELS for its fixed fields, fieldLabel() for the rest
  */
 import { MAX_BUTTON_SPEEDS } from "../pipeline.js";
@@ -26,6 +27,10 @@ export const LABELS = {
   shortcut_1_name: "Shortcut 1 name", shortcut_1_level: "Shortcut 1 speed",
   shortcut_2_name: "Shortcut 2 name", shortcut_2_level: "Shortcut 2 speed",
   shortcut_3_name: "Shortcut 3 name", shortcut_3_level: "Shortcut 3 speed",
+  temperature_bar_min: "Temperature from",
+  temperature_bar_max: "Temperature to",
+  humidity_bar_min: "Humidity from",
+  humidity_bar_max: "Humidity to",
   tap_action: "Tap on the card (default: nothing)",
   hold_action: "Hold (default: nothing)",
   double_tap_action: "Double tap (default: more info)",
@@ -73,6 +78,16 @@ export function buildSchema(found) {
       ] },
     ]) });
   }
+  schema.push({ type: "expandable", flatten: true, title: "Reading bars when off (blank = 5 to 35 °C, 30 to 70 %)", schema: [
+    { type: "grid", name: "", schema: [
+      { name: "temperature_bar_min", selector: { number: { mode: "box", step: 1 } } },
+      { name: "temperature_bar_max", selector: { number: { mode: "box", step: 1 } } },
+    ] },
+    { type: "grid", name: "", schema: [
+      { name: "humidity_bar_min", selector: { number: { mode: "box", min: 0, max: 100, step: 1, unit_of_measurement: "%" } } },
+      { name: "humidity_bar_max", selector: { number: { mode: "box", min: 0, max: 100, step: 1, unit_of_measurement: "%" } } },
+    ] },
+  ] });
   schema.push({ type: "expandable", flatten: true, title: "Tap, hold and double tap", schema: [
     { name: "tap_action", selector: { ui_action: {} } },
     { name: "hold_action", selector: { ui_action: {} } },

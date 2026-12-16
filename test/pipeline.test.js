@@ -192,15 +192,21 @@ test("fan gauge is the speed's share of the top speed; none for Auto, off or no 
   assert.equal(buildView(hassWith(panelHeater), { entity: "climate.den_panel" }, null).fanGauge, null);
 });
 
-test("reading arcs: temperature and humidity as shares of their scales", async () => {
+test("reading bars: temperature and humidity as shares of their ranges, ranges set per card", async () => {
   const { pickReadingArcs } = await import("../src/nodes/pick-reading-arcs.js");
-  const a = pickReadingArcs({ current: 22, humidity: 50 }, "°C");
-  assert.equal(a.temp.share, 0.5);
-  assert.equal(a.hum.share, 0.5);
-  assert.equal(pickReadingArcs({ current: 40 }, "°C").temp.share, 1, "clamped to the scale");
-  assert.equal(pickReadingArcs({ current: 71.5 }, "°F").temp.share, 0.5);
+  const a = pickReadingArcs({ current: 20, humidity: 50 }, "°C");
+  assert.equal(a.temp.share, 0.5, "default 5 to 35 °C");
+  assert.equal(a.hum.share, 0.5, "default 30 to 70 %");
+  assert.equal(pickReadingArcs({ current: 40 }, "°C").temp.share, 1, "clamped to the range");
+  assert.equal(pickReadingArcs({ current: 68 }, "°F").temp.share, 0.5, "default 41 to 95 °F");
   assert.equal(pickReadingArcs({ current: 20, humidity: 20 }, "°C").hum.share, 0, "clamped at the bottom too");
-  assert.equal(pickReadingArcs({ current: 20 }, "°C").hum, null, "no humidity, no arc");
+  assert.equal(pickReadingArcs({ current: 20 }, "°C").hum, null, "no humidity, no bar");
+  const cfg = { temperature_bar_min: 10, temperature_bar_max: 30, humidity_bar_min: 20, humidity_bar_max: 60 };
+  const b = pickReadingArcs({ current: 15, humidity: 50 }, "°C", cfg);
+  assert.equal(b.temp.share, 0.25);
+  assert.equal(b.hum.share, 0.75);
+  assert.equal(pickReadingArcs({ current: 20 }, "°C", { temperature_bar_min: 30, temperature_bar_max: 10 }).temp.share, 0.5, "a backwards range falls back to the default");
+  assert.equal(pickReadingArcs({ current: 20 }, "°C", { temperature_bar_max: 25 }).temp.share, 0.75, "one end set, the other default");
 });
 
 test("combined device: speed and direction come from features on the climate's own device", async () => {
