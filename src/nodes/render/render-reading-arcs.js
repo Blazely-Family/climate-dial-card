@@ -54,7 +54,9 @@ function place(fill, shape) {
   if (fill.getAttribute("d") !== d) {
     fill.setAttribute("d", d);
     fill.setAttribute("pathLength", lengthOf(deg).toFixed(2));
-    fill.style.setProperty("--arc-length", lengthOf(deg).toFixed(2));
+    /* In px, not a bare number: Firefox drops a unitless calc() for stroke-dashoffset, which
+       left every bar drawn full. One px is one unit of the 320 box here, so Chrome is unchanged. */
+    fill.style.setProperty("--arc-length", `${lengthOf(deg).toFixed(2)}px`);
   }
   return true;
 }
