@@ -101,6 +101,8 @@ export const STYLES = `
   /* Two greys, like the rest of the off card: the temperature in the main text colour, the humidity in the softer one. */
   .reading-arcs .fill.temp { stroke: var(--cdc-temp-color, var(--primary-text-color)); stroke-opacity: .75; }
   .reading-arcs .fill.hum { stroke: var(--cdc-humidity-color, var(--secondary-text-color)); stroke-opacity: .6; }
+  .reading-arcs .fill.air { stroke: var(--air-color); stroke-opacity: .85; }
+  .dial[data-face="readings"] .reading-arcs .fill.air:not(.none) { transition-delay: .55s, .55s, 0s; } /* the air colour comes in last */
   .dial[data-face="readings"] .reading-arcs .fill.hum:not(.none) { transition-delay: .4s, .4s, 0s; } /* humidity follows the temperature in */
   .dial[data-face="readings"] .dial-slider { pointer-events: none; } /* the whole ring stays, idle, as the bars' track: nothing to set */
 
@@ -179,6 +181,25 @@ export const STYLES = `
   .ticks { --m: calc(var(--cdc-row-height) / 8); }
   .ticks span { position: absolute; top: 36%; height: 28%; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--primary-text-color); opacity: .22;
                 left: calc(var(--m) + 2px + (100% - 2 * var(--m) - 4px) * var(--at)); }
+  /* "fan" layout (a plain fan such as an air purifier): no ring. A header line set like a tile
+     card's (icon, name, words under it), then the one mode row. A card only one row tall
+     shows just the header. */
+  .header { display: none; flex: none; align-items: center; gap: 10px; min-width: 0; height: var(--cdc-row-height); }
+  .body[data-layout="fan"] .header { display: flex; }
+  .body[data-layout="fan"] .upper { display: none; }
+  .body[data-layout="fan"] { justify-content: space-between; container-type: size; }
+  @container (max-height: 90px) { .body[data-layout="fan"] .mode-row { display: none; } .body[data-layout="fan"] { justify-content: center; } }
+  .fan-icon-button { all: unset; cursor: pointer; flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent;
+                     --mdc-icon-size: 22px; color: var(--cdc-icon-color); background: color-mix(in srgb, var(--cdc-icon-color) 20%, transparent); transition: color .3s, background-color .3s; }
+  .header .info { min-width: 0; flex: 1; }
+  .header .name { font-size: var(--ha-tile-info-primary-font-size, var(--ha-font-size-m, 14px)); line-height: var(--ha-tile-info-primary-line-height, var(--ha-line-height-normal, 20px)); font-weight: var(--ha-tile-info-primary-font-weight, var(--ha-font-weight-medium, 500)); letter-spacing: var(--ha-tile-info-primary-letter-spacing, 0.1px); color: var(--ha-tile-info-primary-color, var(--primary-text-color)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .header .words, .centre .state { display: flex; align-items: center; justify-content: inherit; gap: 4px; white-space: nowrap; overflow: hidden; }
+  .header .words { font-size: var(--ha-tile-info-secondary-font-size, var(--ha-font-size-s, 12px)); line-height: var(--ha-tile-info-secondary-line-height, 16px); color: var(--ha-tile-info-secondary-color, var(--secondary-text-color)); }
+  .centre .state { justify-content: center; }
+  .sep { opacity: .6; }
+  .filter-due { flex: none; --mdc-icon-size: 1.25em; color: var(--warning-color, #ff9800); }
+  [hidden].sep, [hidden].air, ha-svg-icon[hidden] { display: none !important; }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before { transition: none !important; animation: none !important; }
   }

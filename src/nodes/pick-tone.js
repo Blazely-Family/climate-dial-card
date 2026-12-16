@@ -1,7 +1,7 @@
 /**
  * pick-tone: the colour for the current mode, as a CSS value using HA's climate state colours
  * (the same variables the stock thermostat card uses, so themes recolour both).
- * In:  mode value
+ * In:  mode value (an HVAC mode, or a plain fan's "preset:<name>" / "speed:<n>")
  * Out: CSS colour string
  */
 const TONES = {
@@ -14,6 +14,13 @@ const TONES = {
 };
 const OFF = "var(--state-climate-off-color, var(--disabled-color, #9e9e9e))";
 
+/** A plain fan's mode row (purifier): a preset in the fan colour, a hand-picked speed in red,
+    so a room someone has taken off Auto stands out. */
+const FAN_PRESET = "var(--state-fan-active-color, var(--state-active-color, var(--amber-color, #ffc107)))";
+const FAN_SPEED = "var(--red-color, #f44336)";
+
 export function pickTone(mode) {
+  if (String(mode).startsWith("preset:")) return FAN_PRESET;
+  if (String(mode).startsWith("speed:")) return FAN_SPEED;
   return TONES[mode] || OFF;
 }

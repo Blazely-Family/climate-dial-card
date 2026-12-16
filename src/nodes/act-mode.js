@@ -8,6 +8,7 @@
  *   others   -> power on first (if a power switch is set and off), then set the climate mode
  */
 import { callService } from "./call-service.js";
+import { setFanDeviceMode } from "./act-fan-device-mode.js";
 
 async function powerOn(hass, facts) {
   if (facts.power && !facts.power.on) await callService(hass, "switch.turn_on", facts.power.id);
@@ -15,7 +16,7 @@ async function powerOn(hass, facts) {
 
 export async function setMode(hass, facts, mode) {
   const c = facts.climate;
-  if (!c) return;
+  if (!c) return setFanDeviceMode(hass, facts, mode); /* a plain fan (purifier) */
   const fan = facts.fan;
 
   if (mode === "off") {

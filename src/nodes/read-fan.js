@@ -1,21 +1,24 @@
 /**
- * read-fan: turns the optional companion fan entity into plain facts.
- * In:  hass, config (uses config.fan_entity)
- * Out: { id, available, on, percentage, stepPct, steps, preset, presets[], oscillating,
+ * read-fan: turns the fan into plain facts: the optional companion fan entity of a climate
+ * device, or the card's own entity when that is a fan (a purifier, with no climate side).
+ * In:  hass, config (uses config.fan_entity, else config.entity when it is a fan.* entity)
+ * Out: { id, name, available, on, percentage, stepPct, steps, preset, presets[], oscillating,
  *        direction, canSpeed, canOscillate, canDirection, canPreset } or null when not set
  * Feature bits are Home Assistant's FanEntityFeature values.
  */
 const FEATURE = { SET_SPEED: 1, OSCILLATE: 2, DIRECTION: 4, PRESET_MODE: 8 };
 
 export function readFan(hass, config) {
-  if (!config.fan_entity) return null;
-  const st = hass.states[config.fan_entity];
+  const id = config.fan_entity || (String(config.entity).startsWith("fan.") ? config.entity : null);
+  if (!id) return null;
+  const st = hass.states[id];
   if (!st) return null;
   const a = st.attributes;
   const features = Number(a.supported_features) || 0;
   const stepPct = Number(a.percentage_step) || 0;
   return {
-    id: config.fan_entity,
+    id,
+    name: a.friendly_name || id,
     available: st.state !== "unavailable" && st.state !== "unknown",
     on: st.state === "on",
     percentage: Number(a.percentage) || 0,

@@ -11,6 +11,8 @@
  *                                                  shortcuts, fan label, gauge, ready, fan dial,
  *                                                  reading arcs, words)
  *   4. PARTS     view -> HA elements on screen (render/*.js, created once, updated each time)
+ * Two layouts share all of this: "dial" (a climate entity: the ring, fan row, mode row) and
+ * "fan" (a plain fan such as a purifier: a header line and one row of modes, no ring).
  * To add a feature, add a node file and list it here.
  */
 import { readClimate } from "./read-climate.js";
@@ -19,9 +21,12 @@ import { readPower } from "./read-power.js";
 import { readHumidity } from "./read-humidity.js";
 import { readTemperature } from "./read-temperature.js";
 import { readFeatures } from "./read-features.js";
+import { readAir } from "./read-air.js";
+import { readFilter } from "./read-filter.js";
 import { applyTargetStep } from "./apply-target-step.js";
 import * as climateModes from "./modes/climate-modes.js";
 import * as fanOnlyMode from "./modes/fan-only-mode.js";
+import * as fanDeviceModes from "./modes/fan-device-modes.js";
 import * as featureSpeed from "./levels/feature-speed.js";
 import * as climateFanModes from "./levels/climate-fan-modes.js";
 import * as fanSpeeds from "./levels/fan-speeds.js";
@@ -44,18 +49,21 @@ import { pickOptionsReady } from "./pick-options-ready.js";
 import { pickFanDial } from "./pick-fan-dial.js";
 import { pickReadingArcs } from "./pick-reading-arcs.js";
 import { applyHolds, actualPicks } from "./apply-holds.js";
+import { pickAir } from "./pick-air.js";
+import { pickFilter } from "./pick-filter.js";
+import { pickFanDeviceLook } from "./pick-fan-device-look.js";
 
 /** Up to this many speeds the fan picker is a row of buttons; above it, a slider with shortcuts. */
 export const MAX_BUTTON_SPEEDS = 3;
 
-export const READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature, features: readFeatures };
+export const READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature, features: readFeatures, air: readAir, filter: readFilter };
 export const ADJUSTERS = { climate: applyTargetStep };
 
-export const MODE_SOURCES = [climateModes, fanOnlyMode];
+export const MODE_SOURCES = [climateModes, fanOnlyMode, fanDeviceModes];
 export const LEVEL_SOURCES = [featureSpeed, climateFanModes, fanSpeeds];
 export const OPTION_SOURCES = [fanSwing, climateSwing, featureDirection, fanDirection, fanPresets, climatePresets];
 
-/** Stage 1. In: hass, config. Out: facts = { climate, fan, power, humidity, temperature, features }. */
+/** Stage 1. In: hass, config. Out: facts = { climate, fan, power, humidity, temperature, features, air, filter }. */
 export function readFacts(hass, config) {
   const facts = {};
   for (const [key, read] of Object.entries(READERS)) facts[key] = read(hass, config);
@@ -63,9 +71,14 @@ export function readFacts(hass, config) {
   return facts;
 }
 
-/** Stage 2. In: facts. Out: found = { modes[], levels | null, options[] } (everything the device offers). */
+/**
+ * Stage 2. In: facts. Out: found = { modes[], levels | null, options[] } (everything the device offers).
+ * A plain fan (no climate entity, e.g. a purifier) has no fan row: all it offers is its one
+ * row of modes (fan-device-modes), so it gets no level or option sources.
+ */
 export function findOffers(facts) {
   const modes = MODE_SOURCES.flatMap((s) => s.detect(facts));
+  if (!facts.climate) return { modes, levels: null, options: [] };
   let levels = null;
   for (const s of LEVEL_SOURCES) { levels = s.detect(facts); if (levels) break; }
   const seen = new Set();
@@ -91,8 +104,14 @@ export function buildView(hass, config, pending, fanPending = null, held = {}) {
   const fanReady = pickFanReady(items.levels, fanOn);
   const fanDial = pickFanDial(items.levels, fanPending);
   const face = pickFace(mode, facts, fanDial, fanReady);
+  const air = pickAir(facts);
   return {
     facts,
+    layout: c ? "dial" : "fan",
+    name: config.name || c?.name || facts.fan?.name || config.entity,
+    air,
+    filter: pickFilter(facts, config),
+    look: c ? null : pickFanDeviceLook(mode, facts.fan),
     found,
     actual: actualPicks(reportedMode, reportedItems),
     mode,
@@ -112,8 +131,8 @@ export function buildView(hass, config, pending, fanPending = null, held = {}) {
     fanOn,
     glow: config.glow,
     readout,
-    arcs: pickReadingArcs(readout, c?.unit, config),
-    dial: !c ? { disabled: true } : face === "fan" ? {
+    arcs: pickReadingArcs(readout, c?.unit, config, air),
+    dial: !c ? { disabled: !facts.fan?.available } : /* a plain fan has no dial; this only greys its mode row when unavailable */ face === "fan" ? {
       kind: "fan",
       min: fanDial.min,
       max: fanDial.max,

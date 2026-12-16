@@ -13,10 +13,13 @@ import { SHORTCUT_SLOTS, OPTION_NAME, OPTION_ICON } from "./editor-tidy.js";
 const opts = (items, valueOf, labelOf) => items.map((i) => ({ value: String(valueOf(i)), label: labelOf(i) }));
 
 export const LABELS = {
-  entity: "Climate entity",
+  entity: "Climate entity, or a fan (e.g. an air purifier)",
   name: "Name (optional)",
   fan_entity: "Fan entity, for devices with a separate fan (optional)",
   power_entity: "Power switch (optional)",
+  air_sensors: "Air-quality sensors (PM2.5 / PM10), override the device (optional)",
+  filter_sensors: "Filter-life sensors (% left), override the device (optional)",
+  filter_due: "Filter due at or below this % left (default 10)",
   humidity_entity: "Humidity sensor, overrides the device (optional)",
   temperature_entity: "Room temperature sensor, overrides the device (optional)",
   modes: "Mode buttons to show",
@@ -44,13 +47,16 @@ export function buildSchema(found) {
   if (levels.length) show.push({ name: "levels", selector: { select: { multiple: true, mode: "list", options: opts(levels, (l) => l.key, (l) => l.name) } } });
 
   const schema = [
-    { name: "entity", required: true, selector: { entity: { domain: "climate" } } },
+    { name: "entity", required: true, selector: { entity: { domain: ["climate", "fan"] } } },
     { name: "name", selector: { text: {} } },
     { type: "expandable", flatten: true, title: "Extra entities", schema: [
       { name: "fan_entity", selector: { entity: { domain: "fan" } } },
       { name: "power_entity", selector: { entity: { domain: "switch" } } },
       { name: "humidity_entity", selector: { entity: { domain: "sensor", device_class: "humidity" } } },
       { name: "temperature_entity", selector: { entity: { domain: "sensor", device_class: "temperature" } } },
+      { name: "air_sensors", selector: { entity: { multiple: true, domain: "sensor", device_class: ["pm25", "pm10"] } } },
+      { name: "filter_sensors", selector: { entity: { multiple: true, domain: "sensor" } } },
+      { name: "filter_due", selector: { number: { mode: "box", min: 0, max: 100, step: 1, unit_of_measurement: "%" } } },
     ] },
   ];
   show.push({ name: "target_step", selector: { select: { mode: "dropdown", options: [{ value: "1", label: "Whole degrees" }, { value: "0.5", label: "Half degrees" }, { value: "0.1", label: "Tenths" }] } } });

@@ -46,3 +46,25 @@ export const combinedHeater = {
   "switch.nook_heater_swing": { state: "on", attributes: { source_entity: "fan.nook_fan", source_attribute: "oscillating" } },
 };
 export const combinedHeaterEntities = Object.fromEntries(Object.keys(combinedHeater).map((id) => [id, { entity_id: id, device_id: "dev_nook" }]));
+
+/** A plain air purifier (a fan entity, no climate side): Auto and Sleep presets, 3 speeds,
+    fine-dust sensors and a filter-life sensor on the same device. */
+export const purifier = {
+  "fan.den_purifier": { state: "on", attributes: { preset_modes: ["auto", "sleep"], preset_mode: "auto", percentage: 33, percentage_step: 33.333, supported_features: 57, friendly_name: "Den Purifier" } },
+  "sensor.den_purifier_pm2_5": { state: "4", attributes: { device_class: "pm25", unit_of_measurement: "µg/m³" } },
+  "sensor.den_purifier_pm10": { state: "7", attributes: { device_class: "pm10", unit_of_measurement: "µg/m³" } },
+  "sensor.den_purifier_filter_progress": { state: "62", attributes: { unit_of_measurement: "%" } },
+};
+export const purifierEntities = Object.fromEntries(Object.keys(purifier).map((id) => [id, { entity_id: id, device_id: "dev_den_purifier" }]));
+
+/** The real hardware behind combinedHeater (the combined device points at it with via_device):
+    the fan heater's own air-quality and filter sensors live here, not on the combined device. */
+export const combinedHeaterHardware = {
+  "fan.nook_fan": { state: "on", attributes: { preset_modes: ["auto", "sleep_wind"], percentage: 30, percentage_step: 10, supported_features: 63 } },
+  "sensor.nook_fan_pm2_5": { state: "2", attributes: { device_class: "pm25", unit_of_measurement: "µg/m³" } },
+  "sensor.nook_fan_pm10": { state: "3", attributes: { device_class: "pm10", unit_of_measurement: "µg/m³" } },
+  "sensor.nook_fan_hepa_filter_condition": { state: "80", attributes: { unit_of_measurement: "%" } },
+  "sensor.nook_fan_activated_carbon_filter_condition": { state: "64", attributes: { unit_of_measurement: "%" } },
+};
+export const combinedHeaterHardwareEntities = Object.fromEntries(Object.keys(combinedHeaterHardware).map((id) => [id, { entity_id: id, device_id: "dev_nook_hw" }]));
+export const combinedHeaterDevices = { dev_nook: { id: "dev_nook", via_device_id: "dev_nook_hw" }, dev_nook_hw: { id: "dev_nook_hw" } };

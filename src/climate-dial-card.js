@@ -1,6 +1,9 @@
 /**
  * climate-dial-card: entry point. Registers the card with Home Assistant, builds the HA
  * control elements once, and on every update runs the pipeline and hands the view to each part.
+ * Two layouts (view.layout): "dial" for a climate entity (ring, fan row, mode row) and "fan"
+ * for a plain fan such as an air purifier (header line + one mode row; a one-row-tall card
+ * shows just the header).
  * The card owns one ha-card and only fills the inside of it, so themes and card-mod still apply.
  * All the real work lives in ./nodes; see ./nodes/pipeline.js for the wiring.
  */
@@ -15,6 +18,7 @@ import { createFanSpeedControl } from "./nodes/act-fan-speed.js";
 import { createHolds } from "./nodes/act-hold.js";
 import { recheckEntities } from "./nodes/act-recheck.js";
 import { runCardAction } from "./nodes/act-card.js";
+import { toggleFan } from "./nodes/act-fan-toggle.js";
 import { detectGesture } from "./nodes/detect-gesture.js";
 import * as dial from "./nodes/render/render-dial.js";
 import * as centre from "./nodes/render/render-centre.js";
@@ -26,16 +30,17 @@ import * as fanButton from "./nodes/render/render-fan-button.js";
 import * as options from "./nodes/render/render-options.js";
 import * as modeRow from "./nodes/render/render-mode-row.js";
 import * as glow from "./nodes/render/render-glow.js";
+import * as header from "./nodes/render/render-header.js";
 import * as fanPicker from "./nodes/render/render-fan-picker.js";
 import * as fanStrip from "./nodes/render/render-fan-strip.js";
 import { ClimateDialCardEditor } from "./nodes/editor/editor.js";
 
-const VERSION = "0.2.30";
+const VERSION = "0.3.0";
 /** The fan picker closes itself this long after the last touch. */
 const PICKER_CLOSE_MS = 8000;
 const BUMP_MS = 250;
 /** Every part, in drawing order. Each has create(handlers) and update(element, view). */
-const PARTS = { glow, readingArcs, dial, centre, targetFace, readingsFace, fanFace, fanButton, options, modeRow, fanPicker, fanStrip };
+const PARTS = { glow, header, readingArcs, dial, centre, targetFace, readingsFace, fanFace, fanButton, options, modeRow, fanPicker, fanStrip };
 
 class ClimateDialCard extends HTMLElement {
   static getConfigElement() { return document.createElement("climate-dial-card-editor"); }
@@ -54,15 +59,16 @@ class ClimateDialCard extends HTMLElement {
   }
 
   setConfig(config) {
-    if (!config || !config.entity) throw new Error("Pick a climate entity");
+    if (!config || !config.entity) throw new Error("Pick a climate or fan entity");
     this._config = { ...config };
     this._render();
   }
 
   set hass(hass) { this._hass = hass; this._render(); }
 
-  getGridOptions() { return { columns: 6, rows: 5, min_columns: 4, min_rows: 4 }; }
-  getCardSize() { return 5; }
+  get _isFan() { return String(this._config?.entity).startsWith("fan."); }
+  getGridOptions() { return this._isFan ? { columns: 6, rows: 2, min_columns: 3, min_rows: 1 } : { columns: 6, rows: 5, min_columns: 4, min_rows: 4 }; }
+  getCardSize() { return this._isFan ? 2 : 5; }
 
   connectedCallback() {
     loadHaElements().then(() => { this._ready = true; this._render(); });
@@ -84,6 +90,7 @@ class ClimateDialCard extends HTMLElement {
         if (level) this._holds.hold("level", key, level.run(this._hass), recheck);
         if (close) this._setPicker(false); else this._armPickerClose();
       },
+      toggleFan: () => toggleFan(this._hass, this._view.facts), /* no hold: turning on resumes whatever mode the fan had */
       setMode: (mode) => this._holds.hold("mode", mode, setMode(this._hass, this._view.facts, mode), recheck),
       toggleOption: (key) => {
         const option = this._view.options.find((o) => o.key === key);
@@ -124,6 +131,8 @@ class ClimateDialCard extends HTMLElement {
     this._fanRow.prepend(p.fanButton);
     this._fanRow.append(p.options, p.fanStrip);
     root.querySelector(".body").append(p.modeRow);
+    root.querySelector(".body").prepend(p.header);
+    this._body = root.querySelector(".body");
     this._card.prepend(p.glow);
     detectGesture(this._card, (gesture) => runCardAction(this, this._config, gesture));
   }
@@ -147,7 +156,9 @@ class ClimateDialCard extends HTMLElement {
     if (this._holds.sync(this._view.actual)) this._view = build(); /* HA now agrees with a pick: draw from HA */
     this._fanSpeed.sync(this._view.levels);
     const v = this._view;
-    if (!v.facts.climate) {
+    this._body.dataset.layout = v.layout;
+    if (!v.facts.climate && !v.facts.fan) {
+      this._body.dataset.layout = "dial";
       this._parts.centre.querySelector(".name").textContent = `Not found: ${this._config.entity}`;
       return;
     }
