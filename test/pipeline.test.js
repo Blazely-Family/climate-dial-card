@@ -243,3 +243,11 @@ test("no registry entry: no features, nothing breaks", () => {
   const v = buildView(hassWith(fanHeater), { entity: "climate.study_heater" }, null);
   assert.equal(v.facts.features, null);
 });
+
+test("room temperature readouts show one decimal at most", async () => {
+  const { readTemperature } = await import("../src/nodes/read-temperature.js");
+  const states = { "sensor.avg": { state: "25.525", attributes: {} } };
+  assert.equal(readTemperature({ states }, { temperature_entity: "sensor.avg" }), 25.5);
+  assert.equal(readTemperature({ states, entities: { "sensor.avg": { display_precision: 3 } } }, { temperature_entity: "sensor.avg" }), 25.5);
+  assert.equal(readTemperature({ states, entities: { "sensor.avg": { display_precision: 0 } } }, { temperature_entity: "sensor.avg" }), 26);
+});
