@@ -82,14 +82,14 @@ function readHumidity(hass, config) {
 }
 
 // src/nodes/read-temperature.js
-var DEFAULT_DECIMALS = 1;
+var MAX_DECIMALS = 1;
 function readTemperature(hass, config) {
   if (!config.temperature_entity) return null;
   const st = hass.states[config.temperature_entity];
   const value = st ? Number(st.state) : NaN;
   if (!st || st.state === "" || Number.isNaN(value)) return null;
   const set = hass.entities?.[config.temperature_entity]?.display_precision;
-  const decimals = Number.isInteger(set) ? set : DEFAULT_DECIMALS;
+  const decimals = Number.isInteger(set) ? Math.min(set, MAX_DECIMALS) : MAX_DECIMALS;
   return Number(value.toFixed(decimals));
 }
 
@@ -612,6 +612,7 @@ function pickItems(found, config) {
 
 // src/nodes/pick-readout.js
 var fmt = (v, step) => v == null ? "\u2013" : Number(v).toFixed(step < 1 ? 1 : 0);
+var oneDecimal = (v) => v == null ? v : Math.round(v * 10) / 10;
 function pickReadout(facts, mode, config, pending) {
   const c = facts.climate;
   if (!c) return null;
@@ -623,7 +624,8 @@ function pickReadout(facts, mode, config, pending) {
     target,
     targetText: dual && pending == null ? `${fmt(c.low, c.step)}\u2013${fmt(c.high, c.step)}` : fmt(target, c.step),
     unit: "\xB0",
-    current: facts.temperature ?? c.current,
+    current: oneDecimal(facts.temperature ?? c.current),
+    /* room readings: one decimal at most */
     humidity: facts.humidity ?? c.humidity,
     dual
   };
