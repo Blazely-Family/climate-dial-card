@@ -1,14 +1,13 @@
 /**
- * render-header: the top line of a plain fan (purifier) card, set like a tile card: HA's own
- * tile icon (ha-tile-icon, so it has the tile card's shape and themes light it up the same
- * way when the fan is on), the name, and one line of words under it, e.g. "Auto · Air good", with a filter icon at the
- * end only when a filter is due. On the right, the fan's speed as the same wedge the dial card's
- * fan button uses (fan-gauge), while the fan runs and reports a speed; styles.js shows it on
- * one-row cards only. Pressing the icon turns the fan on or off. Pressing the name
- * asks for the mode row (handlers.openRow); the card only acts on it when it is one row tall,
- * where the header and the mode row take turns.
- * The icon is HA's tile icon with HA's state icon in it, exactly as the tile card builds it, so a
- * theme that styles tile icons (shape, a solid chip while on) styles this one too.
+ * render-header: the top line of a plain fan (purifier) card, set like a tile card. Left to right:
+ *   HA's own tile icon (ha-tile-icon, so themes shape and light it like a tile's) |
+ *   the name on its own line (full width), and under it the state word ("Off", "Auto", "Sleep",
+ *   "Manual") followed by the speed wedge (fan-gauge, the dial card's fan-button wedge) whenever
+ *   the fan reports a speed, then on the same line "· Air good" and a filter icon only when a
+ *   filter is due (all one flowing line, e.g. "Manual ◢ · Air good").
+ * The state words rise in when they change. Pressing the icon turns the fan on or off. Pressing
+ * the name asks for the mode row (handlers.openRow); the card only acts on it when it is one row
+ * tall, where the header and the mode row take turns.
  * In:  create(handlers) with handlers.toggleFan(), handlers.openRow() (returns true when it opened)
  *      update(el, view) with view.name, view.look ({ word, icon }), view.air, view.filter,
  *      view.speedGauge, view.tone, view.running
@@ -22,9 +21,9 @@ export function create(handlers) {
   el.className = "header";
   el.innerHTML = `<ha-tile-icon class="fan-icon" data-control="fan-toggle"><ha-state-icon slot="icon"></ha-state-icon></ha-tile-icon>`
     + `<div class="info"><div class="name"></div><div class="words"><span class="word"></span>`
-    + `<span class="sep">·</span><span class="air"></span><ha-svg-icon class="filter-due"></ha-svg-icon></div></div>`;
+    + `<span class="aside"><span class="sep">·</span><span class="air"></span><ha-svg-icon class="filter-due"></ha-svg-icon></span></div></div>`;
   el.querySelector(".filter-due").path = ICONS.filter;
-  el.append(fanGauge());
+  el.querySelector(".word").after(fanGauge());
   const icon = el.querySelector("ha-tile-icon");
   icon.interactive = true;
   icon.addEventListener("click", (e) => e.stopPropagation()); /* the icon's own press, not a card tap */
@@ -37,11 +36,7 @@ export function update(el, view) {
   if (view.layout !== "fan") return;
   const look = view.look;
   el.querySelector(".name").textContent = view.name;
-  /* One-row cards show a hand-picked speed as the wedge alone, so it isn't said twice
-     (styles.js hides .word.speed there, where the wedge shows). */
-  const word = el.querySelector(".word");
-  word.textContent = look.word;
-  word.classList.toggle("speed", view.speedGauge != null && !!look.speed);
+  el.querySelector(".word").textContent = look.word;
   const icon = el.querySelector("ha-tile-icon");
   icon.querySelector("ha-state-icon").icon = look.icon;
   icon.accessibleLabel = `${view.name}: turn ${view.running ? "off" : "on"}`;
@@ -52,12 +47,12 @@ export function update(el, view) {
   const air = el.querySelector(".air");
   air.textContent = view.air ? view.air.word : "";
   air.style.color = view.air ? view.air.color : "";
-  el.querySelector(".sep").hidden = !view.air;
   air.hidden = !view.air;
+  el.querySelector(".sep").hidden = !view.air;
   el.querySelector(".filter-due").hidden = !view.filter?.due;
-  /* When the state words change (Off -> Auto, Auto -> Speed 2, air word), replay their rise. */
-  const words = el.querySelector(".words");
-  const said = `${look.word}|${view.air?.word || ""}`;
+  /* When the state word changes (Off -> Auto -> Manual), replay its rise. */
+  const words = el.querySelector(".word");
+  const said = look.word;
   if (el.dataset.said && el.dataset.said !== said) {
     words.classList.remove("changed");
     void words.offsetWidth; /* restart the animation */
