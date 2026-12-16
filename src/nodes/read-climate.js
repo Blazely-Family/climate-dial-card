@@ -1,13 +1,14 @@
 /**
  * read-climate: turns the climate entity into plain facts.
  * In:  hass, config (uses config.entity)
- * Out: { id, name, available, mode, modes[], target, low, high, min, max, step, current,
+ * Out: null when the card's entity is not a climate entity, else { id, name, available, mode, modes[], target, low, high, min, max, step, current,
  *        humidity, fanMode, fanModes[], swingMode, swingModes[], preset, presets[] } or null
  */
 const num = (v) => (v === null || v === undefined || v === "" || Number.isNaN(Number(v)) ? null : Number(v));
 const list = (v) => (Array.isArray(v) ? v : []);
 
 export function readClimate(hass, config) {
+  if (!String(config.entity).startsWith("climate.")) return null; /* a plain fan (purifier): no dial */
   const st = hass.states[config.entity];
   if (!st) return null;
   const a = st.attributes;

@@ -11,6 +11,8 @@ export const NEEDED = [
   "ha-control-slider",
   "ha-control-button",
   "ha-svg-icon",
+  "ha-tile-icon",
+  "ha-state-icon",
 ];
 
 let loading = null;

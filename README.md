@@ -1,6 +1,6 @@
 # Climate Dial Card
 
-A compact Home Assistant dashboard card for anything that heats, cools or blows air. It puts the thermostat dial, fan speed, swing and presets into one half-width card.
+A compact Home Assistant dashboard card for anything that heats, cools, blows or cleans air. It puts the thermostat dial, fan speed, swing and presets into one half-width card. Point it at a plain fan, such as an air purifier, and it drops the dial and shows one row of controls instead.
 
 It is built from Home Assistant's own controls: the thermostat dial, the select control used by tile features, and HA's control buttons. Themes and card-mod style it like the rest of your dashboard.
 
@@ -15,6 +15,8 @@ It is built from Home Assistant's own controls: the thermostat dial, the select 
 - **Fan on the dial:** when there is no temperature to set but the fan is running (fan only, dry), the ring sets the fan speed instead: drag it, or use − and + in the middle, which shows the speed as a number from 1 up, even for devices that name their speeds ("Mid", "Medium low"), or "Auto". A device with Auto gets one more stop below 1: − from speed 1 (or the very start of the ring) picks Auto. The target and the speed share one fixed-width slot (a target with a decimal is set a little smaller to fit), so − and + sit in the same place on every face. The room temperature and humidity stay on the small line in the ring's gap.
 - **Fan picker:** pressing the fan button opens the picker in the fan row's place (only while the fan is running; when the device is off the button just reads "Off"). The dial always stays put. Up to 3 speeds are plain buttons in the fan row. More speeds get Auto plus three shortcuts where the fan row was, and HA's slider with one detent per speed plus the ✕ at the very bottom where the mode row was, and a one-line readout ("Fan 5 of 10") in the open bottom of the dial. The last shortcut is always the top speed (Low / Med / High, or Low / Med / Max on a device whose speeds go past "high"). It closes on the ✕, on a button pick, or 8 seconds after the last touch.
 - **Mode row** (bottom): one button per mode (Off, Fan, Cool, Heat …).
+- **Air quality and filter:** for devices that report them, the word after the mode ("Heating · Air good") gives the air quality in its US EPA AQI band colour (good, moderate, poor, unhealthy, very unhealthy, hazardous), from the worst of the PM2.5 / PM10 readings, and a filter icon appears when a filter is at or below `filter_due` % life left (default 10). The card finds these sensors on the device by itself (PM sensors by device class, filter sensors as percent sensors with "filter" in their id), also on the hardware a combined device points to (`via_device`), or set `air_sensors` / `filter_sensors`. With an air reading, the off ring is shared three ways: temperature up the left, a short cap in the air-quality colour at the top, humidity up the right.
+- **Plain fans (air purifiers):** with a `fan.` entity the card has no ring. It shows a header like a tile card (icon, name, and e.g. "Auto · Air good") and one row: Off, each preset (Auto, Sleep …) and each speed (up to 4). A preset lights in the fan colour, a hand-picked speed in red. The icon turns the fan on or off. Two grid rows by default; at one row tall it shows just the header. While the fan is off no air reading is shown, since many purifiers stop sampling in standby.
 - **Glow:** a soft inner glow in the mode colour while the device runs. Set `glow: false` if your theme already colours active cards, so the two don't stack.
 - **Gestures:** tap does nothing by default, so a stray tap never starts a heater. Double tap opens more-info and hold does nothing. Set `tap_action`, `hold_action` and `double_tap_action` to change them.
 
@@ -29,6 +31,7 @@ Default size is 6 × 5 grid cells. The card scales down to 4 columns and 4 rows.
 | Climate entity with presets | panel heater with eco | one button per preset |
 | Climate entity **plus a separate fan entity** | fan heater, purifier-heater | adds a Fan mode, fan speeds, oscillation, direction and fan presets from the fan entity |
 | Optional power switch | devices with a separate on/off switch | Off also switches it off; other modes switch it on first |
+| **Fan entity** on its own | air purifier | no ring: header + one row of Off / presets / speeds, air quality and filter from the fan's device |
 | Climate entity from a **combined device** | one device that gathers a heater's climate, fan and power switch, with extra entities that mirror one attribute each (they carry `source_entity` / `source_attribute`) | point the card at the combined climate entity alone: it finds the device's fan direction (a select, forward / reverse) and fan percentage (a number) by itself and shows them as the Reverse button and the numbered fan speeds |
 
 ## Install
@@ -103,18 +106,20 @@ The card is a small pipeline of single-job files ("nodes"). Each file starts wit
 hass + config
    │
    ▼  1. READERS  (read-*.js)            entity states  → plain facts
-   │     read-climate, read-fan, read-power, read-humidity, read-temperature, read-features
+   │     read-climate, read-fan, read-power, read-humidity, read-temperature, read-features, read-air, read-filter
+   │     (related-devices: the entity's device, the device it is "via", and the devices its features mirror)
    │     then ADJUSTERS: apply-target-step (card settings that override what the device says)
    ▼  2. SOURCES  (modes/, levels/, options/)   facts → what the device offers
    │     each file: detect(facts) → items, each item knows its own service call
    │     then HOLDS: apply-holds (the user's picks shown until HA reports them back)
    ▼  3. PICKERS  (pick-*.js)            facts + settings → view
    │     pick-mode, pick-tone, pick-items (filters + names), pick-readout, pick-face,
-   │     pick-shortcuts, pick-fan-label, pick-fan-gauge, pick-fan-ready, pick-options-ready, pick-fan-dial, pick-reading-arcs
+   │     pick-shortcuts, pick-fan-label, pick-fan-gauge, pick-fan-ready, pick-options-ready, pick-fan-dial, pick-reading-arcs,
+   │     pick-air, pick-filter, pick-fan-device-mode, pick-fan-device-look
    ▼  4. PARTS    (render/*.js)          view → HA elements (made once, updated after)
-   │     dial, reading-arcs, centre, target-face, readings-face, fan-face, fan-button, options, fan-picker, fan-strip, mode-row, glow
+   │     header (plain fans), dial, reading-arcs, centre, target-face, readings-face, fan-face, fan-button, options, fan-picker, fan-strip, mode-row, glow
    ▼  5. ACTIONS  (act-*.js)             presses → service calls
-         act-mode (rules across climate/fan/power), act-temperature (batched target), act-fan-speed (batched fan speed on the dial),
+         act-mode (rules across climate/fan/power; plain fans go to act-fan-device-mode), act-fan-toggle (the plain-fan header icon), act-temperature (batched target), act-fan-speed (batched fan speed on the dial),
          act-hold (keeps a picked mode, level or option on screen until HA agrees), act-recheck (asks HA to
          read the device again when a pick hasn't shown up 1 s, and again 3 s, after its calls finished),
          remember-mode-targets (a picked mode shows its last target until the device answers), act-card (tap/hold/double tap)
@@ -126,7 +131,7 @@ hass + config
 | `src/nodes/pipeline.js` | wiring only |
 | `src/nodes/read-*.js` | turn one entity into plain facts |
 | `src/nodes/apply-*.js` | things laid over the facts: card settings (e.g. the target step) and the user's picks still on their way (apply-holds) |
-| `src/nodes/modes/*.js` | mode buttons: the climate's own modes, and a Fan mode for devices with a separate fan |
+| `src/nodes/modes/*.js` | mode buttons: the climate's own modes, a Fan mode for devices with a separate fan, and a plain fan's Off / presets / speeds |
 | `src/nodes/levels/*.js` | fan levels: from a combined device's speed feature, climate fan modes, or a fan entity's speeds |
 | `src/nodes/options/*.js` | one file per kind of toggle: fan swing, climate swing, direction (from a combined device's feature or a fan entity), fan presets, climate presets |
 | `src/nodes/pick-*.js` | current mode, colour, which face, which items to show, shortcuts, the words in the dial and on the fan button |
@@ -153,6 +158,7 @@ The card is built from Home Assistant's own controls, so only a real HA frontend
 ```
 npm run build
 HA_URL=http://localhost:8123 HA_STATE=ha-state.json node test/harness/real-ha.cjs out.png
+HA_URL=http://localhost:8123 HA_STATE=ha-state.json node test/harness/real-ha-air.cjs air.png   # purifiers, air quality, filter
 ```
 
 `HA_STATE` is a Playwright storage-state file from a signed-in session on the test instance. Needs `playwright` installed.

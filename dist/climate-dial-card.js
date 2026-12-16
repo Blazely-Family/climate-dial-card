@@ -8,6 +8,7 @@ var __export = (target, all) => {
 var num = (v) => v === null || v === void 0 || v === "" || Number.isNaN(Number(v)) ? null : Number(v);
 var list = (v) => Array.isArray(v) ? v : [];
 function readClimate(hass, config) {
+  if (!String(config.entity).startsWith("climate.")) return null;
   const st = hass.states[config.entity];
   if (!st) return null;
   const a = st.attributes;
@@ -38,14 +39,16 @@ function readClimate(hass, config) {
 // src/nodes/read-fan.js
 var FEATURE = { SET_SPEED: 1, OSCILLATE: 2, DIRECTION: 4, PRESET_MODE: 8 };
 function readFan(hass, config) {
-  if (!config.fan_entity) return null;
-  const st = hass.states[config.fan_entity];
+  const id = config.fan_entity || (String(config.entity).startsWith("fan.") ? config.entity : null);
+  if (!id) return null;
+  const st = hass.states[id];
   if (!st) return null;
   const a = st.attributes;
   const features = Number(a.supported_features) || 0;
   const stepPct = Number(a.percentage_step) || 0;
   return {
-    id: config.fan_entity,
+    id,
+    name: a.friendly_name || id,
     available: st.state !== "unavailable" && st.state !== "unknown",
     on: st.state === "on",
     percentage: Number(a.percentage) || 0,
@@ -115,6 +118,57 @@ function readFeatures(hass, config) {
   return found && Object.keys(found).length ? found : null;
 }
 
+// src/nodes/related-devices.js
+function relatedDevices(hass, entityId) {
+  const out = /* @__PURE__ */ new Set();
+  const entities = hass.entities || {};
+  const own = entities[entityId]?.device_id;
+  if (!own) return out;
+  out.add(own);
+  const via = hass.devices?.[own]?.via_device_id;
+  if (via) out.add(via);
+  for (const entry of Object.values(entities)) {
+    if (entry.device_id !== own) continue;
+    const source = hass.states[entry.entity_id]?.attributes?.source_entity;
+    const sourceDevice = source && entities[source]?.device_id;
+    if (sourceDevice) out.add(sourceDevice);
+  }
+  return out;
+}
+function entitiesOn(hass, devices) {
+  if (!devices.size) return [];
+  return Object.values(hass.entities || {}).filter((e) => devices.has(e.device_id)).map((e) => e.entity_id);
+}
+
+// src/nodes/read-air.js
+var KINDS = { pm25: "pm25", pm10: "pm10" };
+function readAir(hass, config) {
+  const ids = Array.isArray(config.air_sensors) && config.air_sensors.length ? config.air_sensors : entitiesOn(hass, relatedDevices(hass, config.entity)).filter((id) => id.startsWith("sensor."));
+  const air = { pm25: null, pm10: null };
+  let any = false;
+  for (const id of ids) {
+    const st = hass.states[id];
+    const kind = st && KINDS[st.attributes.device_class];
+    const value = st ? Number(st.state) : NaN;
+    if (!kind || st.state === "" || Number.isNaN(value)) continue;
+    air[kind] = air[kind] == null ? value : Math.max(air[kind], value);
+    any = true;
+  }
+  return any ? air : null;
+}
+
+// src/nodes/read-filter.js
+function readFilter(hass, config) {
+  const ids = Array.isArray(config.filter_sensors) && config.filter_sensors.length ? config.filter_sensors : entitiesOn(hass, relatedDevices(hass, config.entity)).filter((id) => id.startsWith("sensor.") && id.includes("filter") && hass.states[id]?.attributes.unit_of_measurement === "%");
+  let percent = null;
+  for (const id of ids) {
+    const value = Number(hass.states[id]?.state);
+    if (hass.states[id]?.state === "" || Number.isNaN(value)) continue;
+    percent = percent == null ? value : Math.min(percent, value);
+  }
+  return percent == null ? null : { percent };
+}
+
 // src/nodes/apply-target-step.js
 function applyTargetStep(climate, config) {
   const step = Number(config.target_step);
@@ -130,9 +184,11 @@ __export(climate_modes_exports, {
 
 // node_modules/@mdi/js/mdi.js
 var mdiAccountArrowRight = "M18 16H14V18H18V20L21 17L18 14V16M11 4C8.8 4 7 5.8 7 8S8.8 12 11 12 15 10.2 15 8 13.2 4 11 4M11 14C6.6 14 3 15.8 3 18V20H12.5C12.2 19.2 12 18.4 12 17.5C12 16.3 12.3 15.2 12.9 14.1C12.3 14.1 11.7 14 11 14";
+var mdiAirFilter = "M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,16A1,1 0 0,1 2,15A1,1 0 0,1 3,14C3.82,14 4.47,14.08 5,14.21V12.3C4.54,12.12 3.95,12 3,12A1,1 0 0,1 2,11A1,1 0 0,1 3,10C3.82,10 4.47,10.08 5,10.21V8.3C4.54,8.12 3.95,8 3,8A1,1 0 0,1 2,7A1,1 0 0,1 3,6C3.82,6 4.47,6.08 5,6.21V4A2,2 0 0,1 7,2H17A2,2 0 0,1 19,4V6.16C20.78,6.47 21.54,7.13 21.71,7.29C22.1,7.68 22.1,8.32 21.71,8.71C21.32,9.1 20.8,9.09 20.29,8.71V8.71C20.29,8.71 19.25,8 17,8C15.74,8 14.91,8.41 13.95,8.9C12.91,9.41 11.74,10 10,10C9.64,10 9.31,10 9,9.96V7.95C9.3,8 9.63,8 10,8C11.26,8 12.09,7.59 13.05,7.11C14.09,6.59 15.27,6 17,6V4H7V20H17V18C18.5,18 18.97,18.29 19,18.31M17,10C15.27,10 14.09,10.59 13.05,11.11C12.09,11.59 11.26,12 10,12C9.63,12 9.3,12 9,11.95V13.96C9.31,14 9.64,14 10,14C11.74,14 12.91,13.41 13.95,12.9C14.91,12.42 15.74,12 17,12C19.25,12 20.29,12.71 20.29,12.71V12.71C20.8,13.1 21.32,13.1 21.71,12.71C22.1,12.32 22.1,11.69 21.71,11.29C21.5,11.08 20.25,10 17,10M17,14C15.27,14 14.09,14.59 13.05,15.11C12.09,15.59 11.26,16 10,16C9.63,16 9.3,16 9,15.95V17.96C9.31,18 9.64,18 10,18C11.74,18 12.91,17.41 13.95,16.9C14.91,16.42 15.74,16 17,16C19.25,16 20.29,16.71 20.29,16.71V16.71C20.8,17.1 21.32,17.1 21.71,16.71C22.1,16.32 22.1,15.69 21.71,15.29C21.5,15.08 20.25,14 17,14Z";
 var mdiArrowUDownLeft = "M20 10.5V18H18V10.5C18 8 16 6 13.5 6S9 8 9 10.5V16.17L12.09 13.09L13.5 14.5L8 20L2.5 14.5L3.91 13.08L7 16.17V10.5C7 6.91 9.91 4 13.5 4S20 6.91 20 10.5Z";
 var mdiClose = "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z";
 var mdiFan = "M12,11A1,1 0 0,0 11,12A1,1 0 0,0 12,13A1,1 0 0,0 13,12A1,1 0 0,0 12,11M12.5,2C17,2 17.11,5.57 14.75,6.75C13.76,7.24 13.32,8.29 13.13,9.22C13.61,9.42 14.03,9.73 14.35,10.13C18.05,8.13 22.03,8.92 22.03,12.5C22.03,17 18.46,17.1 17.28,14.73C16.78,13.74 15.72,13.3 14.79,13.11C14.59,13.59 14.28,14 13.88,14.34C15.87,18.03 15.08,22 11.5,22C7,22 6.91,18.42 9.27,17.24C10.25,16.75 10.69,15.71 10.89,14.79C10.4,14.59 9.97,14.27 9.65,13.87C5.96,15.85 2,15.07 2,11.5C2,7 5.56,6.89 6.74,9.26C7.24,10.25 8.29,10.68 9.22,10.87C9.41,10.39 9.73,9.97 10.14,9.65C8.15,5.96 8.94,2 12.5,2Z";
+var mdiFanAuto = "M12.5 2C8.93 2 8.14 5.96 10.13 9.65C9.72 9.97 9.4 10.39 9.21 10.87C8.28 10.68 7.23 10.25 6.73 9.26C5.56 6.89 2 7 2 11.5C2 15.07 5.95 15.85 9.64 13.87C9.96 14.27 10.39 14.59 10.88 14.79C10.68 15.71 10.24 16.75 9.26 17.24C6.9 18.42 7 22 11.5 22C12.31 22 13 21.78 13.5 21.41C13.19 20.67 13 19.86 13 19C13 17.59 13.5 16.3 14.3 15.28C14.17 14.97 14.03 14.65 13.86 14.34C14.26 14 14.57 13.59 14.77 13.11C15.26 13.21 15.78 13.39 16.25 13.67C17.07 13.25 18 13 19 13C20.05 13 21.03 13.27 21.89 13.74C21.95 13.37 22 12.96 22 12.5C22 8.92 18.03 8.13 14.33 10.13C14 9.73 13.59 9.42 13.11 9.22C13.3 8.29 13.74 7.24 14.73 6.75C17.09 5.57 17 2 12.5 2M12 11C12.54 11 13 11.45 13 12C13 12.55 12.54 13 12 13C11.43 13 11 12.55 11 12C11 11.45 11.43 11 12 11M18 15C16.89 15 16 15.9 16 17V23H18V21H20V23H22V17C22 15.9 21.1 15 20 15M18 17H20V19H18Z";
 var mdiFire = "M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2M14.5 17.5C14.22 17.74 13.76 18 13.4 18.1C12.28 18.5 11.16 17.94 10.5 17.28C11.69 17 12.4 16.12 12.61 15.23C12.78 14.43 12.46 13.77 12.33 13C12.21 12.26 12.23 11.63 12.5 10.94C12.69 11.32 12.89 11.7 13.13 12C13.9 13 15.11 13.44 15.37 14.8C15.41 14.94 15.43 15.08 15.43 15.23C15.46 16.05 15.1 16.95 14.5 17.5H14.5Z";
 var mdiHome = "M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z";
 var mdiLeaf = "M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z";
@@ -162,7 +218,9 @@ var ICONS = {
   /* the body turning on its own axis */
   reverse: mdiArrowUDownLeft,
   /* a U-turn: one arrow, so it does not read like the swing pair. A card can pick its own (option_icons). */
-  close: mdiClose
+  close: mdiClose,
+  filter: mdiAirFilter
+  /* a filter due for replacing */
 };
 var MODE_ICONS = {
   off: mdiPower,
@@ -174,6 +232,8 @@ var MODE_ICONS = {
   auto: mdiThermostatAuto
 };
 var PRESET_ICONS = {
+  auto: mdiFanAuto,
+  /* a fan's Auto preset (purifiers) */
   sleep: mdiPowerSleep,
   sleep_wind: mdiPowerSleep,
   eco: mdiLeaf,
@@ -233,10 +293,31 @@ function detect2(facts) {
   return [{ value: "fan_only", label: modeName("fan_only"), path: MODE_ICONS.fan_only, virtual: true }];
 }
 
+// src/nodes/modes/fan-device-modes.js
+var fan_device_modes_exports = {};
+__export(fan_device_modes_exports, {
+  detect: () => detect3
+});
+var MAX_ROW_SPEEDS = 4;
+function detect3(facts) {
+  const fan = facts.fan;
+  if (facts.climate || !fan) return [];
+  const modes = [{ value: "off", label: "Off", path: MODE_ICONS.off }];
+  if (fan.canPreset) {
+    for (const p of fan.presets) {
+      modes.push({ value: `preset:${p}`, label: presetName(p), path: PRESET_ICONS[String(p).toLowerCase()] });
+    }
+  }
+  if (fan.canSpeed && fan.steps > 0 && fan.steps <= MAX_ROW_SPEEDS) {
+    for (let i = 1; i <= fan.steps; i++) modes.push({ value: `speed:${i}`, label: String(i) });
+  }
+  return modes;
+}
+
 // src/nodes/levels/feature-speed.js
 var feature_speed_exports = {};
 __export(feature_speed_exports, {
-  detect: () => detect3
+  detect: () => detect4
 });
 
 // src/nodes/call-service.js
@@ -254,7 +335,7 @@ function values(speed) {
   const span = speed.max - speed.min;
   return [0.25, 0.5, 0.75, 1].map((f) => Math.round(speed.min + span * f));
 }
-function detect3(facts) {
+function detect4(facts) {
   const speed = facts.features?.speed;
   const c = facts.climate;
   if (!speed || !c) return null;
@@ -282,10 +363,10 @@ function detect3(facts) {
 // src/nodes/levels/climate-fan-modes.js
 var climate_fan_modes_exports = {};
 __export(climate_fan_modes_exports, {
-  detect: () => detect4
+  detect: () => detect5
 });
 var isAuto = (mode) => String(mode).toLowerCase() === "auto";
-function detect4(facts) {
+function detect5(facts) {
   const c = facts.climate;
   if (!c || c.fanModes.length === 0) return null;
   const levels = c.fanModes.map((mode) => ({
@@ -300,7 +381,7 @@ function detect4(facts) {
 // src/nodes/levels/fan-speeds.js
 var fan_speeds_exports = {};
 __export(fan_speeds_exports, {
-  detect: () => detect5
+  detect: () => detect6
 });
 var MAX_STEPS2 = 10;
 function speedPercents(fan) {
@@ -309,7 +390,7 @@ function speedPercents(fan) {
   }
   return [25, 50, 75, 100];
 }
-function detect5(facts) {
+function detect6(facts) {
   const fan = facts.fan;
   if (!fan || !fan.canSpeed) return null;
   const autoPreset = fan.presets.find((p) => String(p).toLowerCase() === "auto");
@@ -336,9 +417,9 @@ function detect5(facts) {
 // src/nodes/options/feature-direction.js
 var feature_direction_exports = {};
 __export(feature_direction_exports, {
-  detect: () => detect6
+  detect: () => detect7
 });
-function detect6(facts) {
+function detect7(facts) {
   const d = facts.features?.direction;
   if (!d || !d.options.includes("forward") || !d.options.includes("reverse")) return [];
   const on = d.value === "reverse";
@@ -354,9 +435,9 @@ function detect6(facts) {
 // src/nodes/options/fan-swing.js
 var fan_swing_exports = {};
 __export(fan_swing_exports, {
-  detect: () => detect7
+  detect: () => detect8
 });
-function detect7(facts) {
+function detect8(facts) {
   const fan = facts.fan;
   if (!fan || !fan.canOscillate) return [];
   return [{
@@ -371,10 +452,10 @@ function detect7(facts) {
 // src/nodes/options/climate-swing.js
 var climate_swing_exports = {};
 __export(climate_swing_exports, {
-  detect: () => detect8
+  detect: () => detect9
 });
 var PREFERRED = ["on", "both", "vertical"];
-function detect8(facts) {
+function detect9(facts) {
   const c = facts.climate;
   if (!c || c.swingModes.length < 2) return [];
   const offMode = c.swingModes.find((m) => String(m).toLowerCase() === "off");
@@ -394,9 +475,9 @@ function detect8(facts) {
 // src/nodes/options/fan-direction.js
 var fan_direction_exports = {};
 __export(fan_direction_exports, {
-  detect: () => detect9
+  detect: () => detect10
 });
-function detect9(facts) {
+function detect10(facts) {
   const fan = facts.fan;
   if (!fan || !fan.canDirection) return [];
   const on = fan.direction === "reverse";
@@ -412,10 +493,10 @@ function detect9(facts) {
 // src/nodes/options/fan-presets.js
 var fan_presets_exports = {};
 __export(fan_presets_exports, {
-  detect: () => detect10
+  detect: () => detect11
 });
 var NOT_OPTIONS = ["auto", "low", "medium", "high", "on", "off", "smart"];
-function detect10(facts) {
+function detect11(facts) {
   const fan = facts.fan;
   if (!fan || !fan.canPreset) return [];
   const autoPreset = fan.presets.find((p) => String(p).toLowerCase() === "auto");
@@ -439,9 +520,9 @@ function detect10(facts) {
 // src/nodes/options/climate-presets.js
 var climate_presets_exports = {};
 __export(climate_presets_exports, {
-  detect: () => detect11
+  detect: () => detect12
 });
-function detect11(facts) {
+function detect12(facts) {
   const c = facts.climate;
   if (!c || c.presets.length === 0) return [];
   const none = c.presets.find((p) => String(p).toLowerCase() === "none");
@@ -460,9 +541,19 @@ function detect11(facts) {
   });
 }
 
+// src/nodes/pick-fan-device-mode.js
+function pickFanDeviceMode(fan) {
+  if (!fan || !fan.available) return null;
+  if (!fan.on) return "off";
+  if (fan.preset) return `preset:${fan.preset}`;
+  if (fan.stepPct > 0 && fan.percentage > 0) return `speed:${Math.round(fan.percentage / fan.stepPct)}`;
+  return null;
+}
+
 // src/nodes/pick-mode.js
 function pickMode(facts) {
   const c = facts.climate;
+  if (!c && facts.fan) return pickFanDeviceMode(facts.fan);
   if (!c || !c.available) return null;
   if (c.mode !== "off") return c.mode;
   if (facts.fan && facts.fan.on && (!facts.power || facts.power.on)) return "fan_only";
@@ -479,7 +570,11 @@ var TONES = {
   auto: "var(--state-climate-auto-color, var(--green-color, #4caf50))"
 };
 var OFF = "var(--state-climate-off-color, var(--disabled-color, #9e9e9e))";
+var FAN_PRESET = "var(--state-fan-active-color, var(--state-active-color, var(--amber-color, #ffc107)))";
+var FAN_SPEED = "var(--red-color, #f44336)";
 function pickTone(mode) {
+  if (String(mode).startsWith("preset:")) return FAN_PRESET;
+  if (String(mode).startsWith("speed:")) return FAN_SPEED;
   return TONES[mode] || OFF;
 }
 
@@ -694,11 +789,13 @@ function range(config, minKey, maxKey, fallback) {
   const high = num3(config?.[maxKey]) ?? fallback.high;
   return low < high ? { low, high } : fallback;
 }
-function pickReadingArcs(readout, unit, config) {
-  if (!readout) return { temp: null, hum: null };
+function pickReadingArcs(readout, unit, config, air = null) {
+  if (!readout) return { split: 2, temp: null, hum: null, air: null };
   const t = range(config, "temperature_bar_min", "temperature_bar_max", TEMPERATURE[unit] || TEMPERATURE["\xB0C"]);
   const h = range(config, "humidity_bar_min", "humidity_bar_max", HUMIDITY);
   return {
+    split: air ? 3 : 2,
+    air: air ? { color: air.color } : null,
     temp: readout.current == null ? null : { share: share(readout.current, t.low, t.high) },
     hum: readout.humidity == null ? null : { share: share(readout.humidity, h.low, h.high) }
   };
@@ -718,11 +815,56 @@ function applyHolds(mode, items, held = {}) {
   return { mode: "mode" in held ? held.mode : mode, items: { ...items, options, levels } };
 }
 
+// src/nodes/pick-air.js
+var BANDS = [
+  // [band, word, PM2.5 up to (µg/m³), PM10 up to (µg/m³), colour]
+  ["good", "Air good", 9, 54, "var(--green-color, #4caf50)"],
+  ["moderate", "Air moderate", 35.4, 154, "var(--yellow-color, #ffeb3b)"],
+  ["sensitive", "Air poor", 55.4, 254, "var(--orange-color, #ff9800)"],
+  ["unhealthy", "Air unhealthy", 125.4, 354, "var(--red-color, #f44336)"],
+  ["very-unhealthy", "Air very unhealthy", 225.4, 424, "var(--purple-color, #9c27b0)"],
+  ["hazardous", "Air hazardous", Infinity, Infinity, "#7e0023"]
+];
+var bandIndex = (value, col) => value == null ? 0 : BANDS.findIndex((b) => value <= b[col]);
+function pickAir({ air, fan, climate }) {
+  if (!air) return null;
+  if (!climate && fan && !fan.on) return null;
+  const i = Math.max(bandIndex(air.pm25, 2), bandIndex(air.pm10, 3));
+  const [band, word, , , color] = BANDS[i];
+  return { band, word, color };
+}
+
+// src/nodes/pick-filter.js
+var DEFAULT_DUE = 10;
+function pickFilter({ filter }, config) {
+  if (!filter) return null;
+  const limit = Number.isFinite(Number(config.filter_due)) && config.filter_due !== "" && config.filter_due != null ? Number(config.filter_due) : DEFAULT_DUE;
+  return { due: filter.percent <= limit, percent: filter.percent };
+}
+
+// src/nodes/pick-fan-device-look.js
+var PRESET_ICONS2 = { auto: "mdi:fan-auto", sleep: "mdi:power-sleep", sleep_wind: "mdi:power-sleep" };
+var SPEED_ICONS = { 1: "mdi:fan-speed-1", 2: "mdi:fan-speed-2", 3: "mdi:fan-speed-3" };
+function pickFanDeviceLook(mode, fan) {
+  if (!fan || !fan.available) return { word: "Unavailable", icon: "mdi:fan-off" };
+  if (!fan.on || mode === "off") return { word: "Off", icon: "mdi:fan-off" };
+  const [kind, arg] = String(mode).split(":");
+  if (kind === "preset") return { word: presetName(arg), icon: PRESET_ICONS2[arg.toLowerCase()] || "mdi:fan" };
+  if (kind === "speed") return { word: `Speed ${arg}`, icon: SPEED_ICONS[arg] || "mdi:fan" };
+  return { word: "On", icon: "mdi:fan" };
+}
+
+// src/nodes/pick-fan-device-gauge.js
+function pickFanDeviceGauge(fan) {
+  if (!fan || !fan.available || !fan.on || !(fan.percentage > 0)) return null;
+  return Math.min(1, fan.percentage / 100);
+}
+
 // src/nodes/pipeline.js
 var MAX_BUTTON_SPEEDS = 3;
-var READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature, features: readFeatures };
+var READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature, features: readFeatures, air: readAir, filter: readFilter };
 var ADJUSTERS = { climate: applyTargetStep };
-var MODE_SOURCES = [climate_modes_exports, fan_only_mode_exports];
+var MODE_SOURCES = [climate_modes_exports, fan_only_mode_exports, fan_device_modes_exports];
 var LEVEL_SOURCES = [feature_speed_exports, climate_fan_modes_exports, fan_speeds_exports];
 var OPTION_SOURCES = [fan_swing_exports, climate_swing_exports, feature_direction_exports, fan_direction_exports, fan_presets_exports, climate_presets_exports];
 function readFacts(hass, config) {
@@ -733,6 +875,7 @@ function readFacts(hass, config) {
 }
 function findOffers(facts) {
   const modes = MODE_SOURCES.flatMap((s) => s.detect(facts));
+  if (!facts.climate) return { modes, levels: null, options: [] };
   let levels = null;
   for (const s of LEVEL_SOURCES) {
     levels = s.detect(facts);
@@ -755,8 +898,15 @@ function buildView(hass, config, pending, fanPending = null, held = {}) {
   const fanReady = pickFanReady(items.levels, fanOn);
   const fanDial = pickFanDial(items.levels, fanPending);
   const face = pickFace(mode, facts, fanDial, fanReady);
+  const air = pickAir(facts);
   return {
     facts,
+    layout: c ? "dial" : "fan",
+    name: config.name || c?.name || facts.fan?.name || config.entity,
+    air,
+    filter: pickFilter(facts, config),
+    look: c ? null : pickFanDeviceLook(mode, facts.fan),
+    speedGauge: c ? null : pickFanDeviceGauge(facts.fan),
     found,
     actual: actualPicks(reportedMode, reportedItems),
     mode,
@@ -776,30 +926,33 @@ function buildView(hass, config, pending, fanPending = null, held = {}) {
     fanOn,
     glow: config.glow,
     readout,
-    arcs: pickReadingArcs(readout, c?.unit, config),
-    dial: !c ? { disabled: true } : face === "fan" ? {
-      kind: "fan",
-      min: fanDial.min,
-      max: fanDial.max,
-      step: 1,
-      value: fanDial.value,
-      current: void 0,
-      mode: "start",
-      inactive: false,
-      disabled: !c.available
-    } : {
-      kind: "temperature",
-      min: c.min,
-      max: c.max,
-      step: c.step,
-      // On the readings face (nothing to set) the ring stays whole and idle, with no handle or
-      // marker, as the track for the reading bars.
-      value: face === "readings" ? void 0 : readout?.target ?? void 0,
-      current: face === "readings" ? void 0 : facts.temperature ?? c.current,
-      mode: mode === "cool" ? "end" : "start",
-      inactive: !running,
-      disabled: !c.available
-    }
+    arcs: pickReadingArcs(readout, c?.unit, config, air),
+    dial: !c ? { disabled: !facts.fan?.available } : (
+      /* a plain fan has no dial; this only greys its mode row when unavailable */
+      face === "fan" ? {
+        kind: "fan",
+        min: fanDial.min,
+        max: fanDial.max,
+        step: 1,
+        value: fanDial.value,
+        current: void 0,
+        mode: "start",
+        inactive: false,
+        disabled: !c.available
+      } : {
+        kind: "temperature",
+        min: c.min,
+        max: c.max,
+        step: c.step,
+        // On the readings face (nothing to set) the ring stays whole and idle, with no handle or
+        // marker, as the track for the reading bars.
+        value: face === "readings" ? void 0 : readout?.target ?? void 0,
+        current: face === "readings" ? void 0 : facts.temperature ?? c.current,
+        mode: mode === "cool" ? "end" : "start",
+        inactive: !running,
+        disabled: !c.available
+      }
+    )
   };
 }
 
@@ -903,6 +1056,8 @@ var STYLES = `
   /* Two greys, like the rest of the off card: the temperature in the main text colour, the humidity in the softer one. */
   .reading-arcs .fill.temp { stroke: var(--cdc-temp-color, var(--primary-text-color)); stroke-opacity: .75; }
   .reading-arcs .fill.hum { stroke: var(--cdc-humidity-color, var(--secondary-text-color)); stroke-opacity: .6; }
+  .reading-arcs .fill.air { stroke: var(--air-color); stroke-opacity: .85; }
+  .dial[data-face="readings"] .reading-arcs .fill.air:not(.none) { transition-delay: .55s, .55s, 0s; } /* the air colour comes in last */
   .dial[data-face="readings"] .reading-arcs .fill.hum:not(.none) { transition-delay: .4s, .4s, 0s; } /* humidity follows the temperature in */
   .dial[data-face="readings"] .dial-slider { pointer-events: none; } /* the whole ring stays, idle, as the bars' track: nothing to set */
 
@@ -981,6 +1136,36 @@ var STYLES = `
   .ticks { --m: calc(var(--cdc-row-height) / 8); }
   .ticks span { position: absolute; top: 36%; height: 28%; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--primary-text-color); opacity: .22;
                 left: calc(var(--m) + 2px + (100% - 2 * var(--m) - 4px) * var(--at)); }
+  /* "fan" layout (a plain fan such as an air purifier): no ring. A header line set like a tile
+     card's (icon, name, words under it), then the one mode row. A card only one row tall
+     shows just the header. */
+  .header { display: none; flex: none; align-items: center; gap: 10px; min-width: 0; height: var(--cdc-row-height); }
+  .body[data-layout="fan"] .header { display: flex; }
+  .body[data-layout="fan"] .upper { display: none; }
+  .body[data-layout="fan"] { justify-content: space-between; }
+  /* One row tall: just the header. A tap on the name swaps it for the mode row (like the dial
+     card's fan strip); it swaps back after a pick or a few seconds. */
+  ha-card { container: card / size; }
+  @container card (max-height: 90px) {
+    .body[data-layout="fan"] { justify-content: center; padding: 10px; }
+    .body[data-layout="fan"] .mode-row { display: none; }
+    .body[data-layout="fan"].row-open .header { display: none; }
+    .body[data-layout="fan"].row-open .mode-row { display: flex; animation: cdc-rise .3s var(--cdc-ease); }
+    .body[data-layout="fan"] .header .info { cursor: pointer; }
+    .body[data-layout="fan"] .header .gauge:not([hidden]) { display: block; }
+  }
+  /* The speed wedge at the right end of the header, on one-row cards only (a full card's lit speed button already says it). */
+  .header .gauge { display: none; margin-inline-end: 4px; }
+  .header ha-tile-icon { flex: none; } /* HA's tile icon: its size and shape come from HA and the theme */
+  .header .info { min-width: 0; flex: 1; }
+  .header .name { font-size: var(--ha-tile-info-primary-font-size, var(--ha-font-size-m, 14px)); line-height: var(--ha-tile-info-primary-line-height, var(--ha-line-height-normal, 20px)); font-weight: var(--ha-tile-info-primary-font-weight, var(--ha-font-weight-medium, 500)); letter-spacing: var(--ha-tile-info-primary-letter-spacing, 0.1px); color: var(--ha-tile-info-primary-color, var(--primary-text-color)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .header .words, .centre .state { display: flex; align-items: center; justify-content: inherit; gap: 4px; white-space: nowrap; overflow: hidden; }
+  .header .words { font-size: var(--ha-tile-info-secondary-font-size, var(--ha-font-size-s, 12px)); line-height: var(--ha-tile-info-secondary-line-height, 16px); color: var(--ha-tile-info-secondary-color, var(--secondary-text-color)); }
+  .centre .state { justify-content: center; }
+  .sep { opacity: .6; }
+  .filter-due { flex: none; width: 1.25em; height: 1.25em; --mdc-icon-size: 1.25em; color: var(--warning-color, #ff9800); }
+  [hidden].sep, [hidden].air, ha-svg-icon[hidden] { display: none !important; }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before { transition: none !important; animation: none !important; }
   }
@@ -992,7 +1177,9 @@ var NEEDED = [
   "ha-control-select",
   "ha-control-slider",
   "ha-control-button",
-  "ha-svg-icon"
+  "ha-svg-icon",
+  "ha-tile-icon",
+  "ha-state-icon"
 ];
 var loading = null;
 async function askHaToLoad() {
@@ -1023,13 +1210,24 @@ function loadHaElements() {
   return loading;
 }
 
+// src/nodes/act-fan-device-mode.js
+function setFanDeviceMode(hass, facts, mode) {
+  const fan = facts.fan;
+  if (!fan) return Promise.resolve();
+  const [kind, arg] = String(mode).split(":");
+  if (kind === "off") return callService(hass, "fan.turn_off", fan.id);
+  if (kind === "preset") return callService(hass, "fan.set_preset_mode", fan.id, { preset_mode: arg });
+  if (kind === "speed") return callService(hass, "fan.set_percentage", fan.id, { percentage: Math.min(100, Math.round(Number(arg) * fan.stepPct)) });
+  return Promise.resolve();
+}
+
 // src/nodes/act-mode.js
 async function powerOn(hass, facts) {
   if (facts.power && !facts.power.on) await callService(hass, "switch.turn_on", facts.power.id);
 }
 async function setMode(hass, facts, mode) {
   const c = facts.climate;
-  if (!c) return;
+  if (!c) return setFanDeviceMode(hass, facts, mode);
   const fan = facts.fan;
   if (mode === "off") {
     const calls = [];
@@ -1184,6 +1382,12 @@ function runCardAction(element, config, gesture) {
   }));
 }
 
+// src/nodes/act-fan-toggle.js
+function toggleFan(hass, facts) {
+  if (!facts.fan) return Promise.resolve();
+  return callService(hass, facts.fan.on ? "fan.turn_off" : "fan.turn_on", facts.fan.id);
+}
+
 // src/nodes/detect-gesture.js
 var HOLD_MS = 500;
 var DOUBLE_MS = 250;
@@ -1267,16 +1471,24 @@ __export(render_centre_exports, {
 function create2() {
   const el = document.createElement("div");
   el.className = "centre";
-  el.innerHTML = `<div class="head"><div class="name"></div></div><div class="faces"></div><div class="state"></div>`;
+  el.innerHTML = `<div class="head"><div class="name"></div></div><div class="faces"></div><div class="state"><span class="mode-word"></span><span class="sep">\xB7</span><span class="air"></span><ha-svg-icon class="filter-due"></ha-svg-icon></div>`;
+  el.querySelector(".filter-due").path = ICONS.filter;
   return el;
 }
 function update2(el, view) {
   const r = view.readout;
   if (!r) return;
   el.querySelector(".name").textContent = r.name;
-  const word = el.querySelector(":scope > .state");
+  const state = el.querySelector(":scope > .state");
+  const word = state.querySelector(".mode-word");
   word.textContent = r.word;
   word.style.color = view.running ? view.tone : "";
+  const air = state.querySelector(".air");
+  air.hidden = !view.air;
+  state.querySelector(".sep").hidden = !view.air;
+  air.textContent = view.air ? view.air.word : "";
+  air.style.color = view.air ? view.air.color : "";
+  state.querySelector(".filter-due").hidden = !view.filter?.due;
 }
 
 // src/nodes/render/render-reading-arcs.js
@@ -1286,38 +1498,53 @@ __export(render_reading_arcs_exports, {
   update: () => update3
 });
 var R = 145;
-var HALF_DEG = 135;
-var LENGTH = Math.PI * R * HALF_DEG / 180;
+var GAP_DEG = 9;
+var lengthOf = (deg) => Math.PI * R * deg / 180;
 var at = (deg) => {
   const r = deg * Math.PI / 180;
   return `${(160 + R * Math.cos(r)).toFixed(2)} ${(160 + R * Math.sin(r)).toFixed(2)}`;
 };
-var LEFT = `M ${at(135)} A ${R} ${R} 0 0 1 ${at(135 + HALF_DEG)}`;
-var RIGHT = `M ${at(45)} A ${R} ${R} 0 0 0 ${at(45 - HALF_DEG)}`;
+var arc = (from, deg, sweep) => `M ${at(from)} A ${R} ${R} 0 0 ${sweep} ${at(sweep ? from + deg : from - deg)}`;
+var AIR_DEG = 50;
+var SIDE = (270 - AIR_DEG - 2 * GAP_DEG) / 2;
+var SPLITS = {
+  2: { temp: [arc(135, 135, 1), 135], hum: [arc(45, 135, 0), 135], air: null },
+  3: { temp: [arc(135, SIDE, 1), SIDE], hum: [arc(45, SIDE, 0), SIDE], air: [arc(135 + SIDE + GAP_DEG, AIR_DEG, 1), AIR_DEG] }
+};
 function create3() {
   const ns = "http://www.w3.org/2000/svg";
   const el = document.createElementNS(ns, "svg");
   el.setAttribute("class", "reading-arcs");
   el.setAttribute("viewBox", "0 0 320 320");
   el.setAttribute("aria-hidden", "true");
-  el.innerHTML = [
-    ["fill temp", LEFT],
-    ["fill hum", RIGHT]
-  ].map(([cls, d]) => `<path class="${cls}" d="${d}" pathLength="${LENGTH.toFixed(2)}" />`).join("");
-  el.style.setProperty("--arc-length", LENGTH.toFixed(2));
+  el.innerHTML = ["temp", "hum", "air"].map((key) => `<path class="fill ${key}" />`).join("");
   return el;
 }
+function place(fill, shape) {
+  if (!shape) return false;
+  const [d, deg] = shape;
+  if (fill.getAttribute("d") !== d) {
+    fill.setAttribute("d", d);
+    fill.setAttribute("pathLength", lengthOf(deg).toFixed(2));
+    fill.style.setProperty("--arc-length", lengthOf(deg).toFixed(2));
+  }
+  return true;
+}
 function update3(el, view) {
-  const arcs = view.arcs || { temp: null, hum: null };
+  const arcs = view.arcs || { split: 2, temp: null, hum: null, air: null };
+  const split = SPLITS[arcs.split] || SPLITS[2];
   const first = !el._drawn && view.face === "readings";
   el._drawn = true;
   if (first) requestAnimationFrame(() => requestAnimationFrame(() => update3(el, view)));
   const shown = view.face === "readings" && !first;
-  for (const key of ["temp", "hum"]) {
+  for (const key of ["temp", "hum", "air"]) {
     const a = arcs[key];
     const fill = el.querySelector(`.fill.${key}`);
-    fill.classList.toggle("none", !a);
-    fill.style.setProperty("--share", String(a && shown ? a.share : 0));
+    const placed = place(fill, split[key]);
+    fill.classList.toggle("none", !a || !placed);
+    if (key === "air" && a) fill.style.setProperty("--air-color", a.color);
+    const value = key === "air" ? 1 : a?.share;
+    fill.style.setProperty("--share", String(a && shown ? value : 0));
   }
 }
 
@@ -1599,7 +1826,6 @@ function create9(handlers) {
   const el = document.createElement("ha-control-select");
   el.className = "mode-row";
   el.dataset.control = "modes";
-  el.setAttribute("hide-option-label", "");
   el.addEventListener("value-changed", (e) => {
     e.stopPropagation();
     handlers.setMode(e.detail.value);
@@ -1607,7 +1833,7 @@ function create9(handlers) {
   return el;
 }
 function update9(el, view) {
-  el.options = view.modes.map((m) => ({ value: m.value, label: m.label, path: m.path }));
+  el.options = view.modes.map((m) => m.path ? { value: m.value, path: m.path } : { value: m.value, label: m.label });
   el.value = view.mode ?? void 0;
   el.disabled = view.dial.disabled;
   el.style.setProperty("--control-select-color", view.tone);
@@ -1630,11 +1856,57 @@ function update10(el, view) {
   el.style.setProperty("--cdc-glow", view.tone);
 }
 
+// src/nodes/render/render-header.js
+var render_header_exports = {};
+__export(render_header_exports, {
+  create: () => create11,
+  update: () => update11
+});
+function create11(handlers) {
+  const el = document.createElement("div");
+  el.className = "header";
+  el.innerHTML = `<ha-tile-icon class="fan-icon" data-control="fan-toggle"><ha-state-icon slot="icon"></ha-state-icon></ha-tile-icon><div class="info"><div class="name"></div><div class="words"><span class="word"></span><span class="sep">\xB7</span><span class="air"></span><ha-svg-icon class="filter-due"></ha-svg-icon></div></div>`;
+  el.querySelector(".filter-due").path = ICONS.filter;
+  el.append(fanGauge());
+  const icon = el.querySelector("ha-tile-icon");
+  icon.interactive = true;
+  icon.addEventListener("click", (e) => e.stopPropagation());
+  icon.addEventListener("action", (e) => {
+    e.stopPropagation();
+    handlers.toggleFan();
+  });
+  el.querySelector(".info").addEventListener("click", (e) => {
+    if (handlers.openRow()) e.stopPropagation();
+  });
+  return el;
+}
+function update11(el, view) {
+  if (view.layout !== "fan") return;
+  const look = view.look;
+  el.querySelector(".name").textContent = view.name;
+  el.querySelector(".word").textContent = look.word;
+  const icon = el.querySelector("ha-tile-icon");
+  icon.querySelector("ha-state-icon").icon = look.icon;
+  icon.accessibleLabel = `${view.name}: turn ${view.running ? "off" : "on"}`;
+  icon.style.setProperty("--tile-icon-color", view.running ? view.tone : "var(--state-inactive-color, var(--disabled-color))");
+  icon.dataset.domain = "fan";
+  icon.dataset.state = view.running ? "on" : "off";
+  const air = el.querySelector(".air");
+  air.textContent = view.air ? view.air.word : "";
+  air.style.color = view.air ? view.air.color : "";
+  el.querySelector(".sep").hidden = !view.air;
+  air.hidden = !view.air;
+  el.querySelector(".filter-due").hidden = !view.filter?.due;
+  const gauge = el.querySelector(".gauge");
+  setFanGauge(gauge, view.speedGauge);
+  gauge.style.color = view.tone;
+}
+
 // src/nodes/render/render-fan-picker.js
 var render_fan_picker_exports = {};
 __export(render_fan_picker_exports, {
-  create: () => create11,
-  update: () => update11
+  create: () => create12,
+  update: () => update12
 });
 var speedsOf2 = (view) => view.levels.items.filter((l) => !l.auto);
 var isNumber = (s) => /^\d+$/.test(String(s));
@@ -1665,7 +1937,7 @@ function closeButton(handlers) {
   });
   return b;
 }
-function create11(handlers) {
+function create12(handlers) {
   const el = document.createElement("div");
   el.className = "fan-picker";
   el.dataset.control = "fan-picker";
@@ -1710,7 +1982,7 @@ function drawTicks(ticks, count) {
   }));
   ticks.dataset.count = String(count);
 }
-function update11(el, view) {
+function update12(el, view) {
   el._view = view;
   if (!view.levels || view.picker !== "slider") return;
   const speeds = speedsOf2(view);
@@ -1735,10 +2007,10 @@ function update11(el, view) {
 // src/nodes/render/render-fan-strip.js
 var render_fan_strip_exports = {};
 __export(render_fan_strip_exports, {
-  create: () => create12,
-  update: () => update12
+  create: () => create13,
+  update: () => update13
 });
-function create12(handlers) {
+function create13(handlers) {
   const el = document.createElement("div");
   el.className = "fan-strip";
   el.dataset.control = "fan-strip";
@@ -1760,7 +2032,7 @@ function create12(handlers) {
   el.append(select, close);
   return el;
 }
-function update12(el, view) {
+function update13(el, view) {
   if (!view.levels || view.picker !== "buttons") return;
   const cur = view.levels.currentItem;
   const select = el.querySelector("ha-control-select");
@@ -1837,10 +2109,13 @@ function tidy(data, found) {
 // src/nodes/editor/editor-schema.js
 var opts = (items, valueOf, labelOf) => items.map((i) => ({ value: String(valueOf(i)), label: labelOf(i) }));
 var LABELS = {
-  entity: "Climate entity",
+  entity: "Climate entity, or a fan (e.g. an air purifier)",
   name: "Name (optional)",
   fan_entity: "Fan entity, for devices with a separate fan (optional)",
   power_entity: "Power switch (optional)",
+  air_sensors: "Air-quality sensors (PM2.5 / PM10), override the device (optional)",
+  filter_sensors: "Filter-life sensors (% left), override the device (optional)",
+  filter_due: "Filter due at or below this % left (default 10)",
   humidity_entity: "Humidity sensor, overrides the device (optional)",
   temperature_entity: "Room temperature sensor, overrides the device (optional)",
   modes: "Mode buttons to show",
@@ -1869,13 +2144,16 @@ function buildSchema(found) {
   if (found.options.length) show2.push({ name: "options", selector: { select: { multiple: true, mode: "list", options: opts(found.options, (o) => o.key, (o) => o.label) } } });
   if (levels.length) show2.push({ name: "levels", selector: { select: { multiple: true, mode: "list", options: opts(levels, (l) => l.key, (l) => l.name) } } });
   const schema = [
-    { name: "entity", required: true, selector: { entity: { domain: "climate" } } },
+    { name: "entity", required: true, selector: { entity: { domain: ["climate", "fan"] } } },
     { name: "name", selector: { text: {} } },
     { type: "expandable", flatten: true, title: "Extra entities", schema: [
       { name: "fan_entity", selector: { entity: { domain: "fan" } } },
       { name: "power_entity", selector: { entity: { domain: "switch" } } },
       { name: "humidity_entity", selector: { entity: { domain: "sensor", device_class: "humidity" } } },
-      { name: "temperature_entity", selector: { entity: { domain: "sensor", device_class: "temperature" } } }
+      { name: "temperature_entity", selector: { entity: { domain: "sensor", device_class: "temperature" } } },
+      { name: "air_sensors", selector: { entity: { multiple: true, domain: "sensor", device_class: ["pm25", "pm10"] } } },
+      { name: "filter_sensors", selector: { entity: { multiple: true, domain: "sensor" } } },
+      { name: "filter_due", selector: { number: { mode: "box", min: 0, max: 100, step: 1, unit_of_measurement: "%" } } }
     ] }
   ];
   show2.push({ name: "target_step", selector: { select: { mode: "dropdown", options: [{ value: "1", label: "Whole degrees" }, { value: "0.5", label: "Half degrees" }, { value: "0.1", label: "Tenths" }] } } });
@@ -1968,10 +2246,11 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.31";
+var VERSION = "0.3.0";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
-var PARTS = { glow: render_glow_exports, readingArcs: render_reading_arcs_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };
+var ONE_ROW_MAX_PX = 90;
+var PARTS = { glow: render_glow_exports, header: render_header_exports, readingArcs: render_reading_arcs_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };
 var ClimateDialCard = class extends HTMLElement {
   static getConfigElement() {
     return document.createElement("climate-dial-card-editor");
@@ -1989,7 +2268,7 @@ var ClimateDialCard = class extends HTMLElement {
     this._pickerOpen = false;
   }
   setConfig(config) {
-    if (!config || !config.entity) throw new Error("Pick a climate entity");
+    if (!config || !config.entity) throw new Error("Pick a climate or fan entity");
     this._config = { ...config };
     this._render();
   }
@@ -1997,11 +2276,14 @@ var ClimateDialCard = class extends HTMLElement {
     this._hass = hass;
     this._render();
   }
+  get _isFan() {
+    return String(this._config?.entity).startsWith("fan.");
+  }
   getGridOptions() {
-    return { columns: 6, rows: 5, min_columns: 4, min_rows: 4 };
+    return this._isFan ? { columns: 6, rows: 2, min_columns: 3, min_rows: 1 } : { columns: 6, rows: 5, min_columns: 4, min_rows: 4 };
   }
   getCardSize() {
-    return 5;
+    return this._isFan ? 2 : 5;
   }
   connectedCallback() {
     loadHaElements().then(() => {
@@ -2026,13 +2308,31 @@ var ClimateDialCard = class extends HTMLElement {
         if (close) this._setPicker(false);
         else this._armPickerClose();
       },
-      setMode: (mode) => this._holds.hold("mode", mode, setMode(this._hass, this._view.facts, mode), recheck),
+      toggleFan: () => toggleFan(this._hass, this._view.facts),
+      /* no hold: turning on resumes whatever mode the fan had */
+      openRow: () => this._openRow(),
+      setMode: (mode) => {
+        this._holds.hold("mode", mode, setMode(this._hass, this._view.facts, mode), recheck);
+        this._closeRow();
+      },
       toggleOption: (key) => {
         const option = this._view.options.find((o) => o.key === key);
         if (!option || `option:${key}` in this._holds.held) return;
         this._holds.hold(`option:${key}`, !option.on, option.run(this._hass), recheck);
       }
     };
+  }
+  /** One-row plain fan card: swap the header for the mode row until a pick or PICKER_CLOSE_MS. Out: true when it opened. */
+  _openRow() {
+    if (this._view?.layout !== "fan" || this._card.clientHeight > ONE_ROW_MAX_PX) return false;
+    this._body.classList.add("row-open");
+    clearTimeout(this._rowTimer);
+    this._rowTimer = setTimeout(() => this._closeRow(), PICKER_CLOSE_MS);
+    return true;
+  }
+  _closeRow() {
+    clearTimeout(this._rowTimer);
+    this._body?.classList.remove("row-open");
   }
   _setPicker(open) {
     this._pickerOpen = open && Boolean(this._view?.fanReady);
@@ -2061,6 +2361,8 @@ var ClimateDialCard = class extends HTMLElement {
     this._fanRow.prepend(p.fanButton);
     this._fanRow.append(p.options, p.fanStrip);
     root.querySelector(".body").append(p.modeRow);
+    root.querySelector(".body").prepend(p.header);
+    this._body = root.querySelector(".body");
     this._card.prepend(p.glow);
     detectGesture(this._card, (gesture) => runCardAction(this, this._config, gesture));
   }
@@ -2081,7 +2383,9 @@ var ClimateDialCard = class extends HTMLElement {
     if (this._holds.sync(this._view.actual)) this._view = build();
     this._fanSpeed.sync(this._view.levels);
     const v = this._view;
-    if (!v.facts.climate) {
+    this._body.dataset.layout = v.layout;
+    if (!v.facts.climate && !v.facts.fan) {
+      this._body.dataset.layout = "dial";
       this._parts.centre.querySelector(".name").textContent = `Not found: ${this._config.entity}`;
       return;
     }

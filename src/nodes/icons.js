@@ -7,7 +7,7 @@ import {
   mdiPower, mdiFan, mdiSnowflake, mdiFire, mdiSunSnowflakeVariant, mdiWaterPercent,
   mdiThermostatAuto, mdiRotate360, mdiArrowUDownLeft, mdiPowerSleep, mdiLeaf,
   mdiSofa, mdiRocketLaunch, mdiHome, mdiAccountArrowRight, mdiMinus, mdiPlus,
-  mdiThermometer, mdiWater, mdiWeatherWindy, mdiRadiator, mdiClose,
+  mdiThermometer, mdiWater, mdiWeatherWindy, mdiRadiator, mdiClose, mdiFanAuto, mdiAirFilter,
 } from "@mdi/js";
 
 export const ICONS = {
@@ -18,6 +18,7 @@ export const ICONS = {
   swing: mdiRotate360, /* the body turning on its own axis */
   reverse: mdiArrowUDownLeft, /* a U-turn: one arrow, so it does not read like the swing pair. A card can pick its own (option_icons). */
   close: mdiClose,
+  filter: mdiAirFilter, /* a filter due for replacing */
 };
 
 export const MODE_ICONS = {
@@ -31,6 +32,7 @@ export const MODE_ICONS = {
 };
 
 export const PRESET_ICONS = {
+  auto: mdiFanAuto, /* a fan's Auto preset (purifiers) */
   sleep: mdiPowerSleep,
   sleep_wind: mdiPowerSleep,
   eco: mdiLeaf,
