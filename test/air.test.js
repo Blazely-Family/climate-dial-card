@@ -77,3 +77,8 @@ test("air_sensors lets a climate card borrow a purifier's readings; without any 
   assert.equal(plain.air, null);
   assert.equal(plain.arcs.split, 2);
 });
+
+test("the purifier header's speed wedge follows the fan's speed, and hides while off", () => {
+  assert.ok(Math.abs(buildView(purifierHass((s) => { s[P].attributes.preset_mode = null; s[P].attributes.percentage = 67; }), { entity: P }, null).speedGauge - 0.67) < 0.01);
+  assert.equal(buildView(purifierHass((s) => { s[P].state = "off"; s[P].attributes.percentage = 0; }), { entity: P }, null).speedGauge, null);
+});

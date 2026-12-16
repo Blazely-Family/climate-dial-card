@@ -2,17 +2,20 @@
  * render-header: the top line of a plain fan (purifier) card, set like a tile card: HA's own
  * tile icon (ha-tile-icon, so it has the tile card's shape and themes light it up the same
  * way when the fan is on), the name, and one line of words under it, e.g. "Auto · Air good", with a filter icon at the
- * end only when a filter is due. Pressing the icon turns the fan on or off. Pressing the name
+ * end only when a filter is due. On the right, the fan's speed as the same wedge the dial card's
+ * fan button uses (fan-gauge), while the fan runs and reports a speed; styles.js shows it on
+ * one-row cards only. Pressing the icon turns the fan on or off. Pressing the name
  * asks for the mode row (handlers.openRow); the card only acts on it when it is one row tall,
  * where the header and the mode row take turns.
  * The icon is HA's tile icon with HA's state icon in it, exactly as the tile card builds it, so a
  * theme that styles tile icons (shape, a solid chip while on) styles this one too.
  * In:  create(handlers) with handlers.toggleFan(), handlers.openRow() (returns true when it opened)
  *      update(el, view) with view.name, view.look ({ word, icon }), view.air, view.filter,
- *      view.tone, view.running
+ *      view.speedGauge, view.tone, view.running
  * Out: a div.header (the card shows it only on the "fan" layout)
  */
 import { ICONS } from "../icons.js";
+import { fanGauge, setFanGauge } from "./fan-gauge.js";
 
 export function create(handlers) {
   const el = document.createElement("div");
@@ -21,6 +24,7 @@ export function create(handlers) {
     + `<div class="info"><div class="name"></div><div class="words"><span class="word"></span>`
     + `<span class="sep">·</span><span class="air"></span><ha-svg-icon class="filter-due"></ha-svg-icon></div></div>`;
   el.querySelector(".filter-due").path = ICONS.filter;
+  el.append(fanGauge());
   const icon = el.querySelector("ha-tile-icon");
   icon.interactive = true;
   icon.addEventListener("click", (e) => e.stopPropagation()); /* the icon's own press, not a card tap */
@@ -47,4 +51,7 @@ export function update(el, view) {
   el.querySelector(".sep").hidden = !view.air;
   air.hidden = !view.air;
   el.querySelector(".filter-due").hidden = !view.filter?.due;
+  const gauge = el.querySelector(".gauge");
+  setFanGauge(gauge, view.speedGauge);
+  gauge.style.color = view.tone;
 }

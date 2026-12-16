@@ -51,7 +51,7 @@ async function drawCards(fx) {
   // [title, [[config, hass, width, height] | column of them]]
   const rows = [
     ["Purifier, 2 rows (bedroom size, 9 columns of 36): Auto, Speed 2, Off, filter due + moderate air", [[purCfg, purAuto, 232, h(2)], [purCfg, purSpeed, 232, h(2)], [purCfg, purOff, 232, h(2)], [purCfg, purDue, 232, h(2)]]],
-    ["Purifier, 1 row (kitchen size, 6 columns of 12): Auto, Speed 2, Off, filter due; last one after a tap on its name", [[purCfg, purAuto, 232, h(1)], [purCfg, purSpeed, 232, h(1)], [purCfg, purOff, 232, h(1)], [purCfg, purDue, 232, h(1)], [purCfg, pur(), 232, h(1)]]],
+    ["Purifier, 1 row (kitchen size, 6 columns of 12): Auto, Speed 2, Off, filter due; last one after a tap on its name", [[{ ...purCfg, name: "Master Bedroom" }, purAuto, 232, h(1)], [purCfg, purSpeed, 232, h(1)], [purCfg, purOff, 232, h(1)], [purCfg, purDue, 232, h(1)], [purCfg, pur(), 232, h(1)]]],
     ["Kitchen column: ducted unit (air from the purifier) over the 1-row purifier  |  Fan heater with its own air + filter sensors: off (triptych), fan only, heating", [
       [[hallCfg, ductedOff, 232, h(4)], [purCfg, ductedOff, 232, h(1)]],
       [[hallCfg, ductedCool, 232, h(4)], [purCfg, ductedCool, 232, h(1)]],

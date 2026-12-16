@@ -852,6 +852,12 @@ function pickFanDeviceLook(mode, fan) {
   return { word: "On", icon: "mdi:fan" };
 }
 
+// src/nodes/pick-fan-device-gauge.js
+function pickFanDeviceGauge(fan) {
+  if (!fan || !fan.available || !fan.on || !(fan.percentage > 0)) return null;
+  return Math.min(1, fan.percentage / 100);
+}
+
 // src/nodes/pipeline.js
 var MAX_BUTTON_SPEEDS = 3;
 var READERS = { climate: readClimate, fan: readFan, power: readPower, humidity: readHumidity, temperature: readTemperature, features: readFeatures, air: readAir, filter: readFilter };
@@ -898,6 +904,7 @@ function buildView(hass, config, pending, fanPending = null, held = {}) {
     air,
     filter: pickFilter(facts, config),
     look: c ? null : pickFanDeviceLook(mode, facts.fan),
+    speedGauge: c ? null : pickFanDeviceGauge(facts.fan),
     found,
     actual: actualPicks(reportedMode, reportedItems),
     mode,
@@ -1143,7 +1150,10 @@ var STYLES = `
     .body[data-layout="fan"].row-open .header { display: none; }
     .body[data-layout="fan"].row-open .mode-row { display: flex; animation: cdc-rise .3s var(--cdc-ease); }
     .body[data-layout="fan"] .header .info { cursor: pointer; }
+    .body[data-layout="fan"] .header .gauge:not([hidden]) { display: block; }
   }
+  /* The speed wedge at the right end of the header, on one-row cards only (a full card's lit speed button already says it). */
+  .header .gauge { display: none; margin-inline-end: 4px; }
   .header ha-tile-icon { flex: none; } /* HA's tile icon: its size and shape come from HA and the theme */
   .header .info { min-width: 0; flex: 1; }
   .header .name { font-size: var(--ha-tile-info-primary-font-size, var(--ha-font-size-m, 14px)); line-height: var(--ha-tile-info-primary-line-height, var(--ha-line-height-normal, 20px)); font-weight: var(--ha-tile-info-primary-font-weight, var(--ha-font-weight-medium, 500)); letter-spacing: var(--ha-tile-info-primary-letter-spacing, 0.1px); color: var(--ha-tile-info-primary-color, var(--primary-text-color)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1151,7 +1161,7 @@ var STYLES = `
   .header .words { font-size: var(--ha-tile-info-secondary-font-size, var(--ha-font-size-s, 12px)); line-height: var(--ha-tile-info-secondary-line-height, 16px); color: var(--ha-tile-info-secondary-color, var(--secondary-text-color)); }
   .centre .state { justify-content: center; }
   .sep { opacity: .6; }
-  .filter-due { flex: none; --mdc-icon-size: 1.25em; color: var(--warning-color, #ff9800); }
+  .filter-due { flex: none; width: 1.25em; height: 1.25em; --mdc-icon-size: 1.25em; color: var(--warning-color, #ff9800); }
   [hidden].sep, [hidden].air, ha-svg-icon[hidden] { display: none !important; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1855,6 +1865,7 @@ function create11(handlers) {
   el.className = "header";
   el.innerHTML = `<ha-tile-icon class="fan-icon" data-control="fan-toggle"><ha-state-icon slot="icon"></ha-state-icon></ha-tile-icon><div class="info"><div class="name"></div><div class="words"><span class="word"></span><span class="sep">\xB7</span><span class="air"></span><ha-svg-icon class="filter-due"></ha-svg-icon></div></div>`;
   el.querySelector(".filter-due").path = ICONS.filter;
+  el.append(fanGauge());
   const icon = el.querySelector("ha-tile-icon");
   icon.interactive = true;
   icon.addEventListener("click", (e) => e.stopPropagation());
@@ -1884,6 +1895,9 @@ function update11(el, view) {
   el.querySelector(".sep").hidden = !view.air;
   air.hidden = !view.air;
   el.querySelector(".filter-due").hidden = !view.filter?.due;
+  const gauge = el.querySelector(".gauge");
+  setFanGauge(gauge, view.speedGauge);
+  gauge.style.color = view.tone;
 }
 
 // src/nodes/render/render-fan-picker.js

@@ -52,6 +52,7 @@ import { applyHolds, actualPicks } from "./apply-holds.js";
 import { pickAir } from "./pick-air.js";
 import { pickFilter } from "./pick-filter.js";
 import { pickFanDeviceLook } from "./pick-fan-device-look.js";
+import { pickFanDeviceGauge } from "./pick-fan-device-gauge.js";
 
 /** Up to this many speeds the fan picker is a row of buttons; above it, a slider with shortcuts. */
 export const MAX_BUTTON_SPEEDS = 3;
@@ -112,6 +113,7 @@ export function buildView(hass, config, pending, fanPending = null, held = {}) {
     air,
     filter: pickFilter(facts, config),
     look: c ? null : pickFanDeviceLook(mode, facts.fan),
+    speedGauge: c ? null : pickFanDeviceGauge(facts.fan),
     found,
     actual: actualPicks(reportedMode, reportedItems),
     mode,
