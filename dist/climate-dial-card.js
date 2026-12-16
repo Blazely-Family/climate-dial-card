@@ -854,7 +854,7 @@ function pickFanDeviceLook(mode, fan) {
   if (!fan.on || mode === "off") return { word: "Off", icon: "mdi:fan-off" };
   const [kind, arg] = String(mode).split(":");
   if (kind === "preset") return { word: presetName(arg), icon: PRESET_ICONS2[arg.toLowerCase()] || "mdi:fan" };
-  if (kind === "speed") return { word: `Speed ${arg}`, icon: SPEED_ICONS[arg] || "mdi:fan", speed: true };
+  if (kind === "speed") return { word: "Manual", icon: SPEED_ICONS[arg] || "mdi:fan", speed: true };
   return { word: "On", icon: "mdi:fan" };
 }
 
@@ -1157,11 +1157,10 @@ var STYLES = `
     .body[data-layout="fan"].row-open .mode-row { display: flex; animation: cdc-rise .3s var(--cdc-ease); }
     .body[data-layout="fan"].row-closed .header { animation: cdc-rise .3s var(--cdc-ease); } /* the header comes back the same way */
     .body[data-layout="fan"] .header .info { cursor: pointer; }
-    .body[data-layout="fan"] .header .gauge:not([hidden]) { display: block; }
-    .body[data-layout="fan"] .header .word.speed, .body[data-layout="fan"] .header .word.speed + .sep { display: none; }
   }
-  /* The speed wedge at the right end of the header, on one-row cards only (a full card's lit speed button already says it). */
-  .header .gauge { display: none; margin-inline-end: 4px; }
+  /* The speed wedge right after the state word, on every fan card, whenever the fan reports a speed. */
+  .header .gauge { width: 28px; height: 10px; margin-inline-start: 2px; }
+  .header .aside { flex: none; display: flex; align-items: center; gap: 4px; margin-inline-start: auto; } /* air word + filter icon, pushed to the right end of the state line */
   .header ha-tile-icon { flex: none; } /* HA's tile icon: its size and shape come from HA and the theme */
   .header .info { min-width: 0; flex: 1; }
   .header .name { font-size: var(--ha-tile-info-primary-font-size, var(--ha-font-size-m, 14px)); line-height: var(--ha-tile-info-primary-line-height, var(--ha-line-height-normal, 20px)); font-weight: var(--ha-tile-info-primary-font-weight, var(--ha-font-weight-medium, 500)); letter-spacing: var(--ha-tile-info-primary-letter-spacing, 0.1px); color: var(--ha-tile-info-primary-color, var(--primary-text-color)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1169,10 +1168,10 @@ var STYLES = `
   .header .words { font-size: var(--ha-tile-info-secondary-font-size, var(--ha-font-size-s, 12px)); line-height: var(--ha-tile-info-secondary-line-height, 16px); color: var(--ha-tile-info-secondary-color, var(--secondary-text-color)); }
   .centre .state { justify-content: center; }
   .sep { opacity: .6; }
-  .header .words.changed { animation: cdc-rise .3s var(--cdc-ease); } /* new state words rise in, like the dial's mode word */
+  .header .word.changed { animation: cdc-rise .3s var(--cdc-ease); } /* new state words rise in, like the dial's mode word */
   .header .gauge { transition: color .35s var(--cdc-ease); }
   .filter-due { flex: none; width: 1.25em; height: 1.25em; --mdc-icon-size: 1.25em; color: var(--warning-color, #ff9800); }
-  [hidden].sep, [hidden].air, ha-svg-icon[hidden] { display: none !important; }
+  [hidden].sep, [hidden].air, .gauge[hidden], ha-svg-icon[hidden] { display: none !important; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before { transition: none !important; animation: none !important; }
@@ -1873,9 +1872,9 @@ __export(render_header_exports, {
 function create11(handlers) {
   const el = document.createElement("div");
   el.className = "header";
-  el.innerHTML = `<ha-tile-icon class="fan-icon" data-control="fan-toggle"><ha-state-icon slot="icon"></ha-state-icon></ha-tile-icon><div class="info"><div class="name"></div><div class="words"><span class="word"></span><span class="sep">\xB7</span><span class="air"></span><ha-svg-icon class="filter-due"></ha-svg-icon></div></div>`;
+  el.innerHTML = `<ha-tile-icon class="fan-icon" data-control="fan-toggle"><ha-state-icon slot="icon"></ha-state-icon></ha-tile-icon><div class="info"><div class="name"></div><div class="words"><span class="word"></span><span class="aside"><span class="air"></span><ha-svg-icon class="filter-due"></ha-svg-icon></span></div></div>`;
   el.querySelector(".filter-due").path = ICONS.filter;
-  el.append(fanGauge());
+  el.querySelector(".word").after(fanGauge());
   const icon = el.querySelector("ha-tile-icon");
   icon.interactive = true;
   icon.addEventListener("click", (e) => e.stopPropagation());
@@ -1892,9 +1891,7 @@ function update11(el, view) {
   if (view.layout !== "fan") return;
   const look = view.look;
   el.querySelector(".name").textContent = view.name;
-  const word = el.querySelector(".word");
-  word.textContent = look.word;
-  word.classList.toggle("speed", view.speedGauge != null && !!look.speed);
+  el.querySelector(".word").textContent = look.word;
   const icon = el.querySelector("ha-tile-icon");
   icon.querySelector("ha-state-icon").icon = look.icon;
   icon.accessibleLabel = `${view.name}: turn ${view.running ? "off" : "on"}`;
@@ -1904,11 +1901,10 @@ function update11(el, view) {
   const air = el.querySelector(".air");
   air.textContent = view.air ? view.air.word : "";
   air.style.color = view.air ? view.air.color : "";
-  el.querySelector(".sep").hidden = !view.air;
   air.hidden = !view.air;
   el.querySelector(".filter-due").hidden = !view.filter?.due;
-  const words = el.querySelector(".words");
-  const said = `${look.word}|${view.air?.word || ""}`;
+  const words = el.querySelector(".word");
+  const said = look.word;
   if (el.dataset.said && el.dataset.said !== said) {
     words.classList.remove("changed");
     void words.offsetWidth;
@@ -2264,7 +2260,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.3.1";
+var VERSION = "0.3.2";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var ONE_ROW_MAX_PX = 90;

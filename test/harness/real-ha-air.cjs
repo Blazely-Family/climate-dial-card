@@ -29,10 +29,11 @@ async function drawCards(fx) {
   const with_ = (base, change) => { const st = structuredClone(base); change(st); return st; };
   const P = "fan.den_purifier";
   const pur = (change = () => {}) => fakeHass(with_(fx.purifier, change), fx.purifierEntities);
-  const purAuto = pur();
+  const purAuto = pur((s) => { s[P].attributes.percentage = null; }); /* many purifiers report no speed on Auto */
   const purSpeed = pur((s) => { s[P].attributes.preset_mode = null; s[P].attributes.percentage = 67; });
   const purOff = pur((s) => { s[P].state = "off"; s[P].attributes.preset_mode = null; });
-  const purDue = pur((s) => { s["sensor.den_purifier_filter_progress"].state = "6"; s["sensor.den_purifier_pm2_5"].state = "22"; });
+  const purSpeedModerate = pur((s) => { s[P].attributes.preset_mode = null; s[P].attributes.percentage = 33; s["sensor.den_purifier_pm2_5"].state = "22"; });
+  const purDue = pur((s) => { s[P].attributes.percentage = null; s["sensor.den_purifier_filter_progress"].state = "6"; s["sensor.den_purifier_pm2_5"].state = "22"; });
   const heaterAll = { ...fx.combinedHeater, ...fx.combinedHeaterHardware };
   const heaterEnts = { ...fx.combinedHeaterEntities, ...fx.combinedHeaterHardwareEntities };
   const heater = (change = () => {}) => fakeHass(with_(heaterAll, change), heaterEnts, fx.combinedHeaterDevices);
@@ -51,7 +52,7 @@ async function drawCards(fx) {
   // [title, [[config, hass, width, height] | column of them]]
   const rows = [
     ["Purifier, 2 rows (bedroom size, 9 columns of 36): Auto, Speed 2, Off, filter due + moderate air", [[purCfg, purAuto, 232, h(2)], [purCfg, purSpeed, 232, h(2)], [purCfg, purOff, 232, h(2)], [purCfg, purDue, 232, h(2)]]],
-    ["Purifier, 1 row (kitchen size, 6 columns of 12): Auto, Speed 2, Off, filter due; last one after a tap on its name", [[{ ...purCfg, name: "Master Bedroom" }, purAuto, 232, h(1)], [purCfg, purSpeed, 232, h(1)], [purCfg, purOff, 232, h(1)], [purCfg, purDue, 232, h(1)], [purCfg, pur(), 232, h(1)]]],
+    ["Purifier, 1 row (kitchen size, 6 columns of 12): Auto, Speed 1 + moderate air, Off, filter due; last one after a tap on its name", [[{ ...purCfg, name: "Master Bedroom" }, purAuto, 232, h(1)], [{ ...purCfg, name: "Master Bedroom" }, purSpeedModerate, 232, h(1)], [purCfg, purOff, 232, h(1)], [purCfg, purDue, 232, h(1)], [purCfg, pur(), 232, h(1)]]],
     ["Kitchen column: ducted unit (air from the purifier) over the 1-row purifier  |  Fan heater with its own air + filter sensors: off (triptych), fan only, heating", [
       [[hallCfg, ductedOff, 232, h(4)], [purCfg, ductedOff, 232, h(1)]],
       [[hallCfg, ductedCool, 232, h(4)], [purCfg, ductedCool, 232, h(1)]],

@@ -34,7 +34,7 @@ test("a hand-picked speed lights that speed in the fan colour (red is for bad ai
   assert.equal(speed.mode, "speed:2");
   assert.match(speed.tone, /--state-fan-active-color/);
   assert.equal(speed.look.speed, true);
-  assert.equal(speed.look.word, "Speed 2");
+  assert.equal(speed.look.word, "Manual");
   const off = buildView(purifierHass((s) => { s[P].state = "off"; }), { entity: P }, null);
   assert.equal(off.mode, "off");
   assert.equal(off.air, null, "a purifier that is off shows no (stale) air reading");

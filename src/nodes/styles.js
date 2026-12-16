@@ -198,11 +198,10 @@ export const STYLES = `
     .body[data-layout="fan"].row-open .mode-row { display: flex; animation: cdc-rise .3s var(--cdc-ease); }
     .body[data-layout="fan"].row-closed .header { animation: cdc-rise .3s var(--cdc-ease); } /* the header comes back the same way */
     .body[data-layout="fan"] .header .info { cursor: pointer; }
-    .body[data-layout="fan"] .header .gauge:not([hidden]) { display: block; }
-    .body[data-layout="fan"] .header .word.speed, .body[data-layout="fan"] .header .word.speed + .sep { display: none; }
   }
-  /* The speed wedge at the right end of the header, on one-row cards only (a full card's lit speed button already says it). */
-  .header .gauge { display: none; margin-inline-end: 4px; }
+  /* The speed wedge right after the state word, on every fan card, whenever the fan reports a speed. */
+  .header .gauge { width: 28px; height: 10px; margin-inline-start: 2px; }
+  .header .aside { flex: none; display: flex; align-items: center; gap: 4px; margin-inline-start: auto; } /* air word + filter icon, pushed to the right end of the state line */
   .header ha-tile-icon { flex: none; } /* HA's tile icon: its size and shape come from HA and the theme */
   .header .info { min-width: 0; flex: 1; }
   .header .name { font-size: var(--ha-tile-info-primary-font-size, var(--ha-font-size-m, 14px)); line-height: var(--ha-tile-info-primary-line-height, var(--ha-line-height-normal, 20px)); font-weight: var(--ha-tile-info-primary-font-weight, var(--ha-font-weight-medium, 500)); letter-spacing: var(--ha-tile-info-primary-letter-spacing, 0.1px); color: var(--ha-tile-info-primary-color, var(--primary-text-color)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -210,10 +209,10 @@ export const STYLES = `
   .header .words { font-size: var(--ha-tile-info-secondary-font-size, var(--ha-font-size-s, 12px)); line-height: var(--ha-tile-info-secondary-line-height, 16px); color: var(--ha-tile-info-secondary-color, var(--secondary-text-color)); }
   .centre .state { justify-content: center; }
   .sep { opacity: .6; }
-  .header .words.changed { animation: cdc-rise .3s var(--cdc-ease); } /* new state words rise in, like the dial's mode word */
+  .header .word.changed { animation: cdc-rise .3s var(--cdc-ease); } /* new state words rise in, like the dial's mode word */
   .header .gauge { transition: color .35s var(--cdc-ease); }
   .filter-due { flex: none; width: 1.25em; height: 1.25em; --mdc-icon-size: 1.25em; color: var(--warning-color, #ff9800); }
-  [hidden].sep, [hidden].air, ha-svg-icon[hidden] { display: none !important; }
+  [hidden].sep, [hidden].air, .gauge[hidden], ha-svg-icon[hidden] { display: none !important; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before { transition: none !important; animation: none !important; }
