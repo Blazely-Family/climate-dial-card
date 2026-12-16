@@ -198,9 +198,7 @@ export const STYLES = `
     .body[data-layout="fan"].row-open .mode-row { display: flex; animation: cdc-rise .3s var(--cdc-ease); }
     .body[data-layout="fan"] .header .info { cursor: pointer; }
   }
-  /* The icon is a square button with the rows' corner radius, like the card's other buttons. */
-  .fan-icon-button { all: unset; cursor: pointer; flex: none; width: var(--cdc-row-height); height: var(--cdc-row-height); border-radius: var(--cdc-radius); box-sizing: border-box; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent;
-                     --mdc-icon-size: 22px; color: var(--cdc-icon-color); background: color-mix(in srgb, var(--cdc-icon-color) 20%, transparent); transition: color .3s, background-color .3s; }
+  .header ha-tile-icon { flex: none; } /* HA's tile icon: its size and shape come from HA and the theme */
   .header .info { min-width: 0; flex: 1; }
   .header .name { font-size: var(--ha-tile-info-primary-font-size, var(--ha-font-size-m, 14px)); line-height: var(--ha-tile-info-primary-line-height, var(--ha-line-height-normal, 20px)); font-weight: var(--ha-tile-info-primary-font-weight, var(--ha-font-weight-medium, 500)); letter-spacing: var(--ha-tile-info-primary-letter-spacing, 0.1px); color: var(--ha-tile-info-primary-color, var(--primary-text-color)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .header .words, .centre .state { display: flex; align-items: center; justify-content: inherit; gap: 4px; white-space: nowrap; overflow: hidden; }

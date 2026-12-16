@@ -189,10 +189,6 @@ var mdiArrowUDownLeft = "M20 10.5V18H18V10.5C18 8 16 6 13.5 6S9 8 9 10.5V16.17L1
 var mdiClose = "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z";
 var mdiFan = "M12,11A1,1 0 0,0 11,12A1,1 0 0,0 12,13A1,1 0 0,0 13,12A1,1 0 0,0 12,11M12.5,2C17,2 17.11,5.57 14.75,6.75C13.76,7.24 13.32,8.29 13.13,9.22C13.61,9.42 14.03,9.73 14.35,10.13C18.05,8.13 22.03,8.92 22.03,12.5C22.03,17 18.46,17.1 17.28,14.73C16.78,13.74 15.72,13.3 14.79,13.11C14.59,13.59 14.28,14 13.88,14.34C15.87,18.03 15.08,22 11.5,22C7,22 6.91,18.42 9.27,17.24C10.25,16.75 10.69,15.71 10.89,14.79C10.4,14.59 9.97,14.27 9.65,13.87C5.96,15.85 2,15.07 2,11.5C2,7 5.56,6.89 6.74,9.26C7.24,10.25 8.29,10.68 9.22,10.87C9.41,10.39 9.73,9.97 10.14,9.65C8.15,5.96 8.94,2 12.5,2Z";
 var mdiFanAuto = "M12.5 2C8.93 2 8.14 5.96 10.13 9.65C9.72 9.97 9.4 10.39 9.21 10.87C8.28 10.68 7.23 10.25 6.73 9.26C5.56 6.89 2 7 2 11.5C2 15.07 5.95 15.85 9.64 13.87C9.96 14.27 10.39 14.59 10.88 14.79C10.68 15.71 10.24 16.75 9.26 17.24C6.9 18.42 7 22 11.5 22C12.31 22 13 21.78 13.5 21.41C13.19 20.67 13 19.86 13 19C13 17.59 13.5 16.3 14.3 15.28C14.17 14.97 14.03 14.65 13.86 14.34C14.26 14 14.57 13.59 14.77 13.11C15.26 13.21 15.78 13.39 16.25 13.67C17.07 13.25 18 13 19 13C20.05 13 21.03 13.27 21.89 13.74C21.95 13.37 22 12.96 22 12.5C22 8.92 18.03 8.13 14.33 10.13C14 9.73 13.59 9.42 13.11 9.22C13.3 8.29 13.74 7.24 14.73 6.75C17.09 5.57 17 2 12.5 2M12 11C12.54 11 13 11.45 13 12C13 12.55 12.54 13 12 13C11.43 13 11 12.55 11 12C11 11.45 11.43 11 12 11M18 15C16.89 15 16 15.9 16 17V23H18V21H20V23H22V17C22 15.9 21.1 15 20 15M18 17H20V19H18Z";
-var mdiFanOff = "M12.5,2C9.64,2 8.57,4.55 9.29,7.47L15,13.16C15.87,13.37 16.81,13.81 17.28,14.73C18.46,17.1 22.03,17 22.03,12.5C22.03,8.92 18.05,8.13 14.35,10.13C14.03,9.73 13.61,9.42 13.13,9.22C13.32,8.29 13.76,7.24 14.75,6.75C17.11,5.57 17,2 12.5,2M3.28,4L2,5.27L4.47,7.73C3.22,7.74 2,8.87 2,11.5C2,15.07 5.96,15.85 9.65,13.87C9.97,14.27 10.4,14.59 10.89,14.79C10.69,15.71 10.25,16.75 9.27,17.24C6.91,18.42 7,22 11.5,22C13.8,22 14.94,20.36 14.94,18.21L18.73,22L20,20.72L3.28,4Z";
-var mdiFanSpeed1 = "M13 19C13 17.59 13.5 16.3 14.3 15.28C14.17 14.97 14.03 14.65 13.86 14.34C14.26 14 14.57 13.59 14.77 13.11C15.26 13.21 15.78 13.39 16.25 13.67C17.07 13.25 18 13 19 13C20.05 13 21.03 13.27 21.89 13.74C21.95 13.37 22 12.96 22 12.5C22 8.92 18.03 8.13 14.33 10.13C14 9.73 13.59 9.42 13.11 9.22C13.3 8.29 13.74 7.24 14.73 6.75C17.09 5.57 17 2 12.5 2C8.93 2 8.14 5.96 10.13 9.65C9.72 9.97 9.4 10.39 9.21 10.87C8.28 10.68 7.23 10.25 6.73 9.26C5.56 6.89 2 7 2 11.5C2 15.07 5.95 15.85 9.64 13.87C9.96 14.27 10.39 14.59 10.88 14.79C10.68 15.71 10.24 16.75 9.26 17.24C6.9 18.42 7 22 11.5 22C12.31 22 13 21.78 13.5 21.41C13.19 20.67 13 19.86 13 19M12 13C11.43 13 11 12.55 11 12S11.43 11 12 11C12.54 11 13 11.45 13 12S12.54 13 12 13M17 15V17H18V23H20V15H17Z";
-var mdiFanSpeed2 = "M13 19C13 17.59 13.5 16.3 14.3 15.28C14.17 14.97 14.03 14.65 13.86 14.34C14.26 14 14.57 13.59 14.77 13.11C15.26 13.21 15.78 13.39 16.25 13.67C17.07 13.25 18 13 19 13C20.05 13 21.03 13.27 21.89 13.74C21.95 13.37 22 12.96 22 12.5C22 8.92 18.03 8.13 14.33 10.13C14 9.73 13.59 9.42 13.11 9.22C13.3 8.29 13.74 7.24 14.73 6.75C17.09 5.57 17 2 12.5 2C8.93 2 8.14 5.96 10.13 9.65C9.72 9.97 9.4 10.39 9.21 10.87C8.28 10.68 7.23 10.25 6.73 9.26C5.56 6.89 2 7 2 11.5C2 15.07 5.95 15.85 9.64 13.87C9.96 14.27 10.39 14.59 10.88 14.79C10.68 15.71 10.24 16.75 9.26 17.24C6.9 18.42 7 22 11.5 22C12.31 22 13 21.78 13.5 21.41C13.19 20.67 13 19.86 13 19M12 13C11.43 13 11 12.55 11 12S11.43 11 12 11C12.54 11 13 11.45 13 12S12.54 13 12 13M16 15V17H19V18H18C16.9 18 16 18.9 16 20V23H21V21H18V20H19C20.11 20 21 19.11 21 18V17C21 15.9 20.11 15 19 15H16Z";
-var mdiFanSpeed3 = "M13 19C13 17.59 13.5 16.3 14.3 15.28C14.17 14.97 14.03 14.65 13.86 14.34C14.26 14 14.57 13.59 14.77 13.11C15.26 13.21 15.78 13.39 16.25 13.67C17.07 13.25 18 13 19 13C20.05 13 21.03 13.27 21.89 13.74C21.95 13.37 22 12.96 22 12.5C22 8.92 18.03 8.13 14.33 10.13C14 9.73 13.59 9.42 13.11 9.22C13.3 8.29 13.74 7.24 14.73 6.75C17.09 5.57 17 2 12.5 2C8.93 2 8.14 5.96 10.13 9.65C9.72 9.97 9.4 10.39 9.21 10.87C8.28 10.68 7.23 10.25 6.73 9.26C5.56 6.89 2 7 2 11.5C2 15.07 5.95 15.85 9.64 13.87C9.96 14.27 10.39 14.59 10.88 14.79C10.68 15.71 10.24 16.75 9.26 17.24C6.9 18.42 7 22 11.5 22C12.31 22 13 21.78 13.5 21.41C13.19 20.67 13 19.86 13 19M12 13C11.43 13 11 12.55 11 12S11.43 11 12 11C12.54 11 13 11.45 13 12S12.54 13 12 13M21 21V20.5C21 19.67 20.33 19 19.5 19C20.33 19 21 18.33 21 17.5V17C21 15.89 20.1 15 19 15H16V17H19V18H17V20H19V21H16V23H19C20.11 23 21 22.11 21 21";
 var mdiFire = "M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2M14.5 17.5C14.22 17.74 13.76 18 13.4 18.1C12.28 18.5 11.16 17.94 10.5 17.28C11.69 17 12.4 16.12 12.61 15.23C12.78 14.43 12.46 13.77 12.33 13C12.21 12.26 12.23 11.63 12.5 10.94C12.69 11.32 12.89 11.7 13.13 12C13.9 13 15.11 13.44 15.37 14.8C15.41 14.94 15.43 15.08 15.43 15.23C15.46 16.05 15.1 16.95 14.5 17.5H14.5Z";
 var mdiHome = "M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z";
 var mdiLeaf = "M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z";
@@ -845,14 +841,15 @@ function pickFilter({ filter }, config) {
 }
 
 // src/nodes/pick-fan-device-look.js
-var SPEED_ICONS = { 1: mdiFanSpeed1, 2: mdiFanSpeed2, 3: mdiFanSpeed3 };
+var PRESET_ICONS2 = { auto: "mdi:fan-auto", sleep: "mdi:power-sleep", sleep_wind: "mdi:power-sleep" };
+var SPEED_ICONS = { 1: "mdi:fan-speed-1", 2: "mdi:fan-speed-2", 3: "mdi:fan-speed-3" };
 function pickFanDeviceLook(mode, fan) {
-  if (!fan || !fan.available) return { word: "Unavailable", path: mdiFanOff };
-  if (!fan.on || mode === "off") return { word: "Off", path: mdiFanOff };
+  if (!fan || !fan.available) return { word: "Unavailable", icon: "mdi:fan-off" };
+  if (!fan.on || mode === "off") return { word: "Off", icon: "mdi:fan-off" };
   const [kind, arg] = String(mode).split(":");
-  if (kind === "preset") return { word: presetName(arg), path: PRESET_ICONS[arg.toLowerCase()] || mdiFan };
-  if (kind === "speed") return { word: `Speed ${arg}`, path: SPEED_ICONS[arg] || mdiFan };
-  return { word: "On", path: mdiFan };
+  if (kind === "preset") return { word: presetName(arg), icon: PRESET_ICONS2[arg.toLowerCase()] || "mdi:fan" };
+  if (kind === "speed") return { word: `Speed ${arg}`, icon: SPEED_ICONS[arg] || "mdi:fan" };
+  return { word: "On", icon: "mdi:fan" };
 }
 
 // src/nodes/pipeline.js
@@ -1147,9 +1144,7 @@ var STYLES = `
     .body[data-layout="fan"].row-open .mode-row { display: flex; animation: cdc-rise .3s var(--cdc-ease); }
     .body[data-layout="fan"] .header .info { cursor: pointer; }
   }
-  /* The icon is a square button with the rows' corner radius, like the card's other buttons. */
-  .fan-icon-button { all: unset; cursor: pointer; flex: none; width: var(--cdc-row-height); height: var(--cdc-row-height); border-radius: var(--cdc-radius); box-sizing: border-box; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent;
-                     --mdc-icon-size: 22px; color: var(--cdc-icon-color); background: color-mix(in srgb, var(--cdc-icon-color) 20%, transparent); transition: color .3s, background-color .3s; }
+  .header ha-tile-icon { flex: none; } /* HA's tile icon: its size and shape come from HA and the theme */
   .header .info { min-width: 0; flex: 1; }
   .header .name { font-size: var(--ha-tile-info-primary-font-size, var(--ha-font-size-m, 14px)); line-height: var(--ha-tile-info-primary-line-height, var(--ha-line-height-normal, 20px)); font-weight: var(--ha-tile-info-primary-font-weight, var(--ha-font-weight-medium, 500)); letter-spacing: var(--ha-tile-info-primary-letter-spacing, 0.1px); color: var(--ha-tile-info-primary-color, var(--primary-text-color)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .header .words, .centre .state { display: flex; align-items: center; justify-content: inherit; gap: 4px; white-space: nowrap; overflow: hidden; }
@@ -1170,7 +1165,9 @@ var NEEDED = [
   "ha-control-select",
   "ha-control-slider",
   "ha-control-button",
-  "ha-svg-icon"
+  "ha-svg-icon",
+  "ha-tile-icon",
+  "ha-state-icon"
 ];
 var loading = null;
 async function askHaToLoad() {
@@ -1856,9 +1853,12 @@ __export(render_header_exports, {
 function create11(handlers) {
   const el = document.createElement("div");
   el.className = "header";
-  el.innerHTML = `<button class="fan-icon-button" data-control="fan-toggle"><ha-svg-icon></ha-svg-icon></button><div class="info"><div class="name"></div><div class="words"><span class="word"></span><span class="sep">\xB7</span><span class="air"></span><ha-svg-icon class="filter-due"></ha-svg-icon></div></div>`;
+  el.innerHTML = `<ha-tile-icon class="fan-icon" data-control="fan-toggle"><ha-state-icon slot="icon"></ha-state-icon></ha-tile-icon><div class="info"><div class="name"></div><div class="words"><span class="word"></span><span class="sep">\xB7</span><span class="air"></span><ha-svg-icon class="filter-due"></ha-svg-icon></div></div>`;
   el.querySelector(".filter-due").path = ICONS.filter;
-  el.querySelector("button").addEventListener("click", (e) => {
+  const icon = el.querySelector("ha-tile-icon");
+  icon.interactive = true;
+  icon.addEventListener("click", (e) => e.stopPropagation());
+  icon.addEventListener("action", (e) => {
     e.stopPropagation();
     handlers.toggleFan();
   });
@@ -1872,11 +1872,12 @@ function update11(el, view) {
   const look = view.look;
   el.querySelector(".name").textContent = view.name;
   el.querySelector(".word").textContent = look.word;
-  const button = el.querySelector("button");
-  button.querySelector("ha-svg-icon").path = look.path;
-  button.setAttribute("aria-label", `${view.name}: turn ${view.running ? "off" : "on"}`);
-  button.style.setProperty("--cdc-icon-color", view.running ? view.tone : "var(--disabled-text-color, var(--secondary-text-color))");
-  button.classList.toggle("on", view.running);
+  const icon = el.querySelector("ha-tile-icon");
+  icon.querySelector("ha-state-icon").icon = look.icon;
+  icon.accessibleLabel = `${view.name}: turn ${view.running ? "off" : "on"}`;
+  icon.style.setProperty("--tile-icon-color", view.running ? view.tone : "var(--state-inactive-color, var(--disabled-color))");
+  icon.dataset.domain = "fan";
+  icon.dataset.state = view.running ? "on" : "off";
   const air = el.querySelector(".air");
   air.textContent = view.air ? view.air.word : "";
   air.style.color = view.air ? view.air.color : "";
