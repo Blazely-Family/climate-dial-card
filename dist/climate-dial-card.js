@@ -79,11 +79,15 @@ function readHumidity(hass, config) {
 }
 
 // src/nodes/read-temperature.js
+var MAX_DECIMALS = 1;
 function readTemperature(hass, config) {
   if (!config.temperature_entity) return null;
   const st = hass.states[config.temperature_entity];
   const value = st ? Number(st.state) : NaN;
-  return Number.isNaN(value) ? null : value;
+  if (!st || st.state === "" || Number.isNaN(value)) return null;
+  const set = hass.entities?.[config.temperature_entity]?.display_precision;
+  const decimals = Number.isInteger(set) ? Math.min(set, MAX_DECIMALS) : MAX_DECIMALS;
+  return Number(value.toFixed(decimals));
 }
 
 // src/nodes/read-features.js
@@ -513,6 +517,7 @@ function pickItems(found, config) {
 
 // src/nodes/pick-readout.js
 var fmt = (v, step) => v == null ? "\u2013" : Number(v).toFixed(step < 1 ? 1 : 0);
+var oneDecimal = (v) => v == null ? v : Math.round(v * 10) / 10;
 function pickReadout(facts, mode, config, pending) {
   const c = facts.climate;
   if (!c) return null;
@@ -524,7 +529,8 @@ function pickReadout(facts, mode, config, pending) {
     target,
     targetText: dual && pending == null ? `${fmt(c.low, c.step)}\u2013${fmt(c.high, c.step)}` : fmt(target, c.step),
     unit: "\xB0",
-    current: facts.temperature ?? c.current,
+    current: oneDecimal(facts.temperature ?? c.current),
+    /* room readings: one decimal at most */
     humidity: facts.humidity ?? c.humidity,
     dual
   };
@@ -1962,7 +1968,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.2.30";
+var VERSION = "0.2.31";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var PARTS = { glow: render_glow_exports, readingArcs: render_reading_arcs_exports, dial: render_dial_exports, centre: render_centre_exports, targetFace: render_target_face_exports, readingsFace: render_readings_face_exports, fanFace: render_fan_face_exports, fanButton: render_fan_button_exports, options: render_options_exports, modeRow: render_mode_row_exports, fanPicker: render_fan_picker_exports, fanStrip: render_fan_strip_exports };
