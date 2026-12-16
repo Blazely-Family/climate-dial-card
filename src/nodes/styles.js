@@ -196,8 +196,10 @@ export const STYLES = `
     .body[data-layout="fan"] .mode-row { display: none; }
     .body[data-layout="fan"].row-open .header { display: none; }
     .body[data-layout="fan"].row-open .mode-row { display: flex; animation: cdc-rise .3s var(--cdc-ease); }
+    .body[data-layout="fan"].row-closed .header { animation: cdc-rise .3s var(--cdc-ease); } /* the header comes back the same way */
     .body[data-layout="fan"] .header .info { cursor: pointer; }
     .body[data-layout="fan"] .header .gauge:not([hidden]) { display: block; }
+    .body[data-layout="fan"] .header .word.speed, .body[data-layout="fan"] .header .word.speed + .sep { display: none; }
   }
   /* The speed wedge at the right end of the header, on one-row cards only (a full card's lit speed button already says it). */
   .header .gauge { display: none; margin-inline-end: 4px; }
@@ -208,6 +210,8 @@ export const STYLES = `
   .header .words { font-size: var(--ha-tile-info-secondary-font-size, var(--ha-font-size-s, 12px)); line-height: var(--ha-tile-info-secondary-line-height, 16px); color: var(--ha-tile-info-secondary-color, var(--secondary-text-color)); }
   .centre .state { justify-content: center; }
   .sep { opacity: .6; }
+  .header .words.changed { animation: cdc-rise .3s var(--cdc-ease); } /* new state words rise in, like the dial's mode word */
+  .header .gauge { transition: color .35s var(--cdc-ease); }
   .filter-due { flex: none; width: 1.25em; height: 1.25em; --mdc-icon-size: 1.25em; color: var(--warning-color, #ff9800); }
   [hidden].sep, [hidden].air, ha-svg-icon[hidden] { display: none !important; }
 

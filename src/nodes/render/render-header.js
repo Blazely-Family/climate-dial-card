@@ -37,7 +37,11 @@ export function update(el, view) {
   if (view.layout !== "fan") return;
   const look = view.look;
   el.querySelector(".name").textContent = view.name;
-  el.querySelector(".word").textContent = look.word;
+  /* One-row cards show a hand-picked speed as the wedge alone, so it isn't said twice
+     (styles.js hides .word.speed there, where the wedge shows). */
+  const word = el.querySelector(".word");
+  word.textContent = look.word;
+  word.classList.toggle("speed", view.speedGauge != null && !!look.speed);
   const icon = el.querySelector("ha-tile-icon");
   icon.querySelector("ha-state-icon").icon = look.icon;
   icon.accessibleLabel = `${view.name}: turn ${view.running ? "off" : "on"}`;
@@ -51,6 +55,15 @@ export function update(el, view) {
   el.querySelector(".sep").hidden = !view.air;
   air.hidden = !view.air;
   el.querySelector(".filter-due").hidden = !view.filter?.due;
+  /* When the state words change (Off -> Auto, Auto -> Speed 2, air word), replay their rise. */
+  const words = el.querySelector(".words");
+  const said = `${look.word}|${view.air?.word || ""}`;
+  if (el.dataset.said && el.dataset.said !== said) {
+    words.classList.remove("changed");
+    void words.offsetWidth; /* restart the animation */
+    words.classList.add("changed");
+  }
+  el.dataset.said = said;
   const gauge = el.querySelector(".gauge");
   setFanGauge(gauge, view.speedGauge);
   gauge.style.color = view.tone;

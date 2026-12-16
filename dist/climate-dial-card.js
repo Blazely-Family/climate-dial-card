@@ -142,8 +142,14 @@ function entitiesOn(hass, devices) {
 
 // src/nodes/read-air.js
 var KINDS = { pm25: "pm25", pm10: "pm10" };
+function purifierOff(hass, sensorId) {
+  const device = hass.entities?.[sensorId]?.device_id;
+  if (!device) return false;
+  return Object.values(hass.entities).some((e) => e.device_id === device && e.entity_id.startsWith("fan.") && hass.states[e.entity_id]?.state === "off");
+}
 function readAir(hass, config) {
-  const ids = Array.isArray(config.air_sensors) && config.air_sensors.length ? config.air_sensors : entitiesOn(hass, relatedDevices(hass, config.entity)).filter((id) => id.startsWith("sensor."));
+  const borrowed = Array.isArray(config.air_sensors) && config.air_sensors.length > 0;
+  const ids = borrowed ? config.air_sensors.filter((id) => !purifierOff(hass, id)) : entitiesOn(hass, relatedDevices(hass, config.entity)).filter((id) => id.startsWith("sensor."));
   const air = { pm25: null, pm10: null };
   let any = false;
   for (const id of ids) {
@@ -570,11 +576,9 @@ var TONES = {
   auto: "var(--state-climate-auto-color, var(--green-color, #4caf50))"
 };
 var OFF = "var(--state-climate-off-color, var(--disabled-color, #9e9e9e))";
-var FAN_PRESET = "var(--state-fan-active-color, var(--state-active-color, var(--amber-color, #ffc107)))";
-var FAN_SPEED = "var(--red-color, #f44336)";
+var FAN_ON = "var(--state-fan-active-color, var(--state-active-color, var(--amber-color, #ffc107)))";
 function pickTone(mode) {
-  if (String(mode).startsWith("preset:")) return FAN_PRESET;
-  if (String(mode).startsWith("speed:")) return FAN_SPEED;
+  if (/^(preset|speed):/.test(String(mode))) return FAN_ON;
   return TONES[mode] || OFF;
 }
 
@@ -850,7 +854,7 @@ function pickFanDeviceLook(mode, fan) {
   if (!fan.on || mode === "off") return { word: "Off", icon: "mdi:fan-off" };
   const [kind, arg] = String(mode).split(":");
   if (kind === "preset") return { word: presetName(arg), icon: PRESET_ICONS2[arg.toLowerCase()] || "mdi:fan" };
-  if (kind === "speed") return { word: `Speed ${arg}`, icon: SPEED_ICONS[arg] || "mdi:fan" };
+  if (kind === "speed") return { word: `Speed ${arg}`, icon: SPEED_ICONS[arg] || "mdi:fan", speed: true };
   return { word: "On", icon: "mdi:fan" };
 }
 
@@ -1151,8 +1155,10 @@ var STYLES = `
     .body[data-layout="fan"] .mode-row { display: none; }
     .body[data-layout="fan"].row-open .header { display: none; }
     .body[data-layout="fan"].row-open .mode-row { display: flex; animation: cdc-rise .3s var(--cdc-ease); }
+    .body[data-layout="fan"].row-closed .header { animation: cdc-rise .3s var(--cdc-ease); } /* the header comes back the same way */
     .body[data-layout="fan"] .header .info { cursor: pointer; }
     .body[data-layout="fan"] .header .gauge:not([hidden]) { display: block; }
+    .body[data-layout="fan"] .header .word.speed, .body[data-layout="fan"] .header .word.speed + .sep { display: none; }
   }
   /* The speed wedge at the right end of the header, on one-row cards only (a full card's lit speed button already says it). */
   .header .gauge { display: none; margin-inline-end: 4px; }
@@ -1163,6 +1169,8 @@ var STYLES = `
   .header .words { font-size: var(--ha-tile-info-secondary-font-size, var(--ha-font-size-s, 12px)); line-height: var(--ha-tile-info-secondary-line-height, 16px); color: var(--ha-tile-info-secondary-color, var(--secondary-text-color)); }
   .centre .state { justify-content: center; }
   .sep { opacity: .6; }
+  .header .words.changed { animation: cdc-rise .3s var(--cdc-ease); } /* new state words rise in, like the dial's mode word */
+  .header .gauge { transition: color .35s var(--cdc-ease); }
   .filter-due { flex: none; width: 1.25em; height: 1.25em; --mdc-icon-size: 1.25em; color: var(--warning-color, #ff9800); }
   [hidden].sep, [hidden].air, ha-svg-icon[hidden] { display: none !important; }
 
@@ -1884,7 +1892,9 @@ function update11(el, view) {
   if (view.layout !== "fan") return;
   const look = view.look;
   el.querySelector(".name").textContent = view.name;
-  el.querySelector(".word").textContent = look.word;
+  const word = el.querySelector(".word");
+  word.textContent = look.word;
+  word.classList.toggle("speed", view.speedGauge != null && !!look.speed);
   const icon = el.querySelector("ha-tile-icon");
   icon.querySelector("ha-state-icon").icon = look.icon;
   icon.accessibleLabel = `${view.name}: turn ${view.running ? "off" : "on"}`;
@@ -1897,6 +1907,14 @@ function update11(el, view) {
   el.querySelector(".sep").hidden = !view.air;
   air.hidden = !view.air;
   el.querySelector(".filter-due").hidden = !view.filter?.due;
+  const words = el.querySelector(".words");
+  const said = `${look.word}|${view.air?.word || ""}`;
+  if (el.dataset.said && el.dataset.said !== said) {
+    words.classList.remove("changed");
+    void words.offsetWidth;
+    words.classList.add("changed");
+  }
+  el.dataset.said = said;
   const gauge = el.querySelector(".gauge");
   setFanGauge(gauge, view.speedGauge);
   gauge.style.color = view.tone;
@@ -2246,7 +2264,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.3.0";
+var VERSION = "0.3.1";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var ONE_ROW_MAX_PX = 90;
@@ -2325,14 +2343,14 @@ var ClimateDialCard = class extends HTMLElement {
   /** One-row plain fan card: swap the header for the mode row until a pick or PICKER_CLOSE_MS. Out: true when it opened. */
   _openRow() {
     if (this._view?.layout !== "fan" || this._card.clientHeight > ONE_ROW_MAX_PX) return false;
-    this._body.classList.add("row-open");
+    this._body.classList.replace("row-closed", "row-open") || this._body.classList.add("row-open");
     clearTimeout(this._rowTimer);
     this._rowTimer = setTimeout(() => this._closeRow(), PICKER_CLOSE_MS);
     return true;
   }
   _closeRow() {
     clearTimeout(this._rowTimer);
-    this._body?.classList.remove("row-open");
+    if (this._body?.classList.contains("row-open")) this._body.classList.replace("row-open", "row-closed");
   }
   _setPicker(open) {
     this._pickerOpen = open && Boolean(this._view?.fanReady);

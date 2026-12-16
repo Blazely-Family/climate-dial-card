@@ -35,7 +35,7 @@ import * as fanPicker from "./nodes/render/render-fan-picker.js";
 import * as fanStrip from "./nodes/render/render-fan-strip.js";
 import { ClimateDialCardEditor } from "./nodes/editor/editor.js";
 
-const VERSION = "0.3.0";
+const VERSION = "0.3.1";
 /** The fan picker closes itself this long after the last touch. */
 const PICKER_CLOSE_MS = 8000;
 const BUMP_MS = 250;
@@ -108,7 +108,7 @@ class ClimateDialCard extends HTMLElement {
   /** One-row plain fan card: swap the header for the mode row until a pick or PICKER_CLOSE_MS. Out: true when it opened. */
   _openRow() {
     if (this._view?.layout !== "fan" || this._card.clientHeight > ONE_ROW_MAX_PX) return false;
-    this._body.classList.add("row-open");
+    this._body.classList.replace("row-closed", "row-open") || this._body.classList.add("row-open");
     clearTimeout(this._rowTimer);
     this._rowTimer = setTimeout(() => this._closeRow(), PICKER_CLOSE_MS);
     return true;
@@ -116,7 +116,8 @@ class ClimateDialCard extends HTMLElement {
 
   _closeRow() {
     clearTimeout(this._rowTimer);
-    this._body?.classList.remove("row-open");
+    /* row-closed lets the header rise back in (styles.js), only when the row was actually open */
+    if (this._body?.classList.contains("row-open")) this._body.classList.replace("row-open", "row-closed");
   }
 
   _setPicker(open) {
