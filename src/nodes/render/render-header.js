@@ -3,8 +3,8 @@
  *   HA's own tile icon (ha-tile-icon, so themes shape and light it like a tile's) |
  *   the name on its own line (full width), and under it the state word ("Off", "Auto", "Sleep",
  *   "Manual") followed by the speed wedge (fan-gauge, the dial card's fan-button wedge) whenever
- *   the fan reports a speed, then at the right end of that line the air word ("Air good") and a
- *   filter icon only when a filter is due.
+ *   the fan reports a speed, then on the same line "· Air good" and a filter icon only when a
+ *   filter is due (all one flowing line, e.g. "Manual ◢ · Air good").
  * The state words rise in when they change. Pressing the icon turns the fan on or off. Pressing
  * the name asks for the mode row (handlers.openRow); the card only acts on it when it is one row
  * tall, where the header and the mode row take turns.
@@ -21,7 +21,7 @@ export function create(handlers) {
   el.className = "header";
   el.innerHTML = `<ha-tile-icon class="fan-icon" data-control="fan-toggle"><ha-state-icon slot="icon"></ha-state-icon></ha-tile-icon>`
     + `<div class="info"><div class="name"></div><div class="words"><span class="word"></span>`
-    + `<span class="aside"><span class="air"></span><ha-svg-icon class="filter-due"></ha-svg-icon></span></div></div>`;
+    + `<span class="aside"><span class="sep">·</span><span class="air"></span><ha-svg-icon class="filter-due"></ha-svg-icon></span></div></div>`;
   el.querySelector(".filter-due").path = ICONS.filter;
   el.querySelector(".word").after(fanGauge());
   const icon = el.querySelector("ha-tile-icon");
@@ -48,6 +48,7 @@ export function update(el, view) {
   air.textContent = view.air ? view.air.word : "";
   air.style.color = view.air ? view.air.color : "";
   air.hidden = !view.air;
+  el.querySelector(".sep").hidden = !view.air;
   el.querySelector(".filter-due").hidden = !view.filter?.due;
   /* When the state word changes (Off -> Auto -> Manual), replay its rise. */
   const words = el.querySelector(".word");

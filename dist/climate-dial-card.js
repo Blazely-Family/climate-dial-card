@@ -1160,7 +1160,7 @@ var STYLES = `
   }
   /* The speed wedge right after the state word, on every fan card, whenever the fan reports a speed. */
   .header .gauge { width: 28px; height: 10px; margin-inline-start: 2px; }
-  .header .aside { flex: none; display: flex; align-items: center; gap: 4px; margin-inline-start: auto; } /* air word + filter icon, pushed to the right end of the state line */
+  .header .aside { flex: none; display: flex; align-items: center; gap: 4px; } /* "\xB7 air word" + filter icon, flowing on after the state */
   .header ha-tile-icon { flex: none; } /* HA's tile icon: its size and shape come from HA and the theme */
   .header .info { min-width: 0; flex: 1; }
   .header .name { font-size: var(--ha-tile-info-primary-font-size, var(--ha-font-size-m, 14px)); line-height: var(--ha-tile-info-primary-line-height, var(--ha-line-height-normal, 20px)); font-weight: var(--ha-tile-info-primary-font-weight, var(--ha-font-weight-medium, 500)); letter-spacing: var(--ha-tile-info-primary-letter-spacing, 0.1px); color: var(--ha-tile-info-primary-color, var(--primary-text-color)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1872,7 +1872,7 @@ __export(render_header_exports, {
 function create11(handlers) {
   const el = document.createElement("div");
   el.className = "header";
-  el.innerHTML = `<ha-tile-icon class="fan-icon" data-control="fan-toggle"><ha-state-icon slot="icon"></ha-state-icon></ha-tile-icon><div class="info"><div class="name"></div><div class="words"><span class="word"></span><span class="aside"><span class="air"></span><ha-svg-icon class="filter-due"></ha-svg-icon></span></div></div>`;
+  el.innerHTML = `<ha-tile-icon class="fan-icon" data-control="fan-toggle"><ha-state-icon slot="icon"></ha-state-icon></ha-tile-icon><div class="info"><div class="name"></div><div class="words"><span class="word"></span><span class="aside"><span class="sep">\xB7</span><span class="air"></span><ha-svg-icon class="filter-due"></ha-svg-icon></span></div></div>`;
   el.querySelector(".filter-due").path = ICONS.filter;
   el.querySelector(".word").after(fanGauge());
   const icon = el.querySelector("ha-tile-icon");
@@ -1902,6 +1902,7 @@ function update11(el, view) {
   air.textContent = view.air ? view.air.word : "";
   air.style.color = view.air ? view.air.color : "";
   air.hidden = !view.air;
+  el.querySelector(".sep").hidden = !view.air;
   el.querySelector(".filter-due").hidden = !view.filter?.due;
   const words = el.querySelector(".word");
   const said = look.word;
