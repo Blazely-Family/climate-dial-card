@@ -1,8 +1,7 @@
 /**
  * dial-value: checks a value from HA's dial (ha-control-circular-slider) before the card uses it.
- * The dial can report NaN (seen when the ring is touched while it changes face or size), and
- * HA's own thermostat card ignores those the same way. Sending NaN made HA refuse the call
- * with "expected float at 'temperature'".
+ * HA's own thermostat card ignores dial values that aren't real numbers; this does the same,
+ * so a stray NaN or null can never reach HA (it refuses them: "expected float at 'temperature'").
  * In:  the event's detail.value (anything)
  * Out: the value when it is a real number, else null (the card ignores it)
  */

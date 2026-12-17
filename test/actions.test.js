@@ -125,3 +125,17 @@ test("dial value check: only real numbers pass", async () => {
   assert.equal(dialValue("21"), null);
   assert.equal(dialValue(Infinity), null);
 });
+
+test("target control: − onto the number HA already reports still sends that number", async () => {
+  const { createTargetControl } = await import("../src/nodes/act-temperature.js");
+  const states = structuredClone(ducted);
+  const id = Object.keys(states).find((k) => k.startsWith("climate."));
+  const hass = hassWith(states);
+  const facts = buildView(hass, { entity: id }, null).facts;
+  const c = facts.climate;
+  /* The card redraws (and syncs) every time pending changes, like the real card does. */
+  const control = createTargetControl(() => control.sync({ climate: { ...c, target: c.target - c.step } }));
+  control.nudge(hass, facts, -1); /* lands on what "HA" reports */
+  await new Promise((r) => setTimeout(r, 800));
+  assert.deepEqual(hass.calls, [`climate.set_temperature {"entity_id":"${id}","temperature":${c.target - c.step}}`]);
+});

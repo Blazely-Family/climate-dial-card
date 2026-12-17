@@ -39,10 +39,13 @@ export function createTargetControl(onChange) {
     clearTimeout(forgetTimer);
     forgetTimer = setTimeout(() => { if (!sendTimer) set(null); }, FORGET_AFTER_MS);
   };
-  const sendNow = (hass, facts) => {
+  /* Sends the value it is given, never "whatever pending is by then": showing a new target
+     redraws the card, and that redraw may already have dropped pending because HA happens to
+     report the same number (that sent an empty target before 0.3.5). */
+  const sendNow = (hass, facts, value) => {
     clearTimeout(sendTimer);
     sendTimer = null;
-    send(hass, facts, pending);
+    send(hass, facts, value);
     forgetLater();
   };
 
@@ -53,12 +56,17 @@ export function createTargetControl(onChange) {
       if (!c) return;
       const base = [pending, c.target, c.low, c.min].find((v) => dialValue(v) != null);
       if (base == null) return;
-      set(clamp(roundTo(base + steps * c.step, c.step), c.min, c.max));
+      const next = clamp(roundTo(base + steps * c.step, c.step), c.min, c.max);
       clearTimeout(sendTimer);
-      sendTimer = setTimeout(() => sendNow(hass, facts), SEND_AFTER_MS);
+      sendTimer = setTimeout(() => sendNow(hass, facts, next), SEND_AFTER_MS); /* armed before set(), so sync() keeps it */
+      set(next);
     },
     preview(value) { set(value); },
-    commit(hass, facts, value) { set(value); sendNow(hass, facts); },
+    commit(hass, facts, value) {
+      if (dialValue(value) == null) return;
+      sendNow(hass, facts, value);
+      set(value);
+    },
     sync(facts) {
       const c = facts.climate;
       if (pending != null && !sendTimer && c && (c.target === pending || c.low === pending)) {

@@ -1302,10 +1302,10 @@ function createTargetControl(onChange) {
       if (!sendTimer) set(null);
     }, FORGET_AFTER_MS2);
   };
-  const sendNow = (hass, facts) => {
+  const sendNow = (hass, facts, value) => {
     clearTimeout(sendTimer);
     sendTimer = null;
-    send(hass, facts, pending);
+    send(hass, facts, value);
     forgetLater();
   };
   return {
@@ -1317,16 +1317,18 @@ function createTargetControl(onChange) {
       if (!c) return;
       const base = [pending, c.target, c.low, c.min].find((v) => dialValue(v) != null);
       if (base == null) return;
-      set(clamp(roundTo(base + steps * c.step, c.step), c.min, c.max));
+      const next = clamp(roundTo(base + steps * c.step, c.step), c.min, c.max);
       clearTimeout(sendTimer);
-      sendTimer = setTimeout(() => sendNow(hass, facts), SEND_AFTER_MS2);
+      sendTimer = setTimeout(() => sendNow(hass, facts, next), SEND_AFTER_MS2);
+      set(next);
     },
     preview(value) {
       set(value);
     },
     commit(hass, facts, value) {
+      if (dialValue(value) == null) return;
+      sendNow(hass, facts, value);
       set(value);
-      sendNow(hass, facts);
     },
     sync(facts) {
       const c = facts.climate;
