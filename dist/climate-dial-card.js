@@ -1268,6 +1268,11 @@ async function setMode(hass, facts, mode) {
   await callService(hass, "climate.set_hvac_mode", c.id, { hvac_mode: mode });
 }
 
+// src/nodes/dial-value.js
+function dialValue(value) {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
 // src/nodes/act-temperature.js
 var SEND_AFTER_MS2 = 700;
 var FORGET_AFTER_MS2 = 5e3;
@@ -1275,6 +1280,7 @@ var clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 var roundTo = (v, step) => Math.round(v / step) * step;
 function send(hass, facts, value) {
   const c = facts.climate;
+  if (dialValue(value) == null || !c) return void 0;
   const dual = c.target == null && c.low != null && c.high != null;
   if (dual) {
     const shift = value - c.low;
@@ -1287,7 +1293,7 @@ function createTargetControl(onChange) {
   let sendTimer = null;
   let forgetTimer = null;
   const set = (value) => {
-    pending = value;
+    pending = dialValue(value);
     onChange();
   };
   const forgetLater = () => {
@@ -1309,7 +1315,8 @@ function createTargetControl(onChange) {
     nudge(hass, facts, steps) {
       const c = facts.climate;
       if (!c) return;
-      const base = pending ?? c.target ?? c.low ?? c.min;
+      const base = [pending, c.target, c.low, c.min].find((v) => dialValue(v) != null);
+      if (base == null) return;
       set(clamp(roundTo(base + steps * c.step, c.step), c.min, c.max));
       clearTimeout(sendTimer);
       sendTimer = setTimeout(() => sendNow(hass, facts), SEND_AFTER_MS2);
@@ -1461,11 +1468,13 @@ function create(handlers) {
   el.setAttribute("prevent-interaction-on-scroll", "");
   el.addEventListener("value-changing", (e) => {
     e.stopPropagation();
-    if (e.detail?.value != null) handlers.preview(e.detail.value, el.dataset.kind);
+    const v = dialValue(e.detail?.value);
+    if (v != null) handlers.preview(v, el.dataset.kind);
   });
   el.addEventListener("value-changed", (e) => {
     e.stopPropagation();
-    if (e.detail?.value != null) handlers.commit(e.detail.value, el.dataset.kind);
+    const v = dialValue(e.detail?.value);
+    if (v != null) handlers.commit(v, el.dataset.kind);
   });
   return el;
 }
@@ -2276,7 +2285,7 @@ var ClimateDialCardEditor = class extends HTMLElement {
 };
 
 // src/climate-dial-card.js
-var VERSION = "0.3.4";
+var VERSION = "0.3.5";
 var PICKER_CLOSE_MS = 8e3;
 var BUMP_MS = 250;
 var ONE_ROW_MAX_PX = 90;

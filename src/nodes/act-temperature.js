@@ -10,6 +10,7 @@
  *        sync(facts) }                     // drop pending once HA reports it back
  */
 import { callService } from "./call-service.js";
+import { dialValue } from "./dial-value.js";
 
 const SEND_AFTER_MS = 700;
 const FORGET_AFTER_MS = 5000;
@@ -19,6 +20,7 @@ const roundTo = (v, step) => Math.round(v / step) * step;
 
 function send(hass, facts, value) {
   const c = facts.climate;
+  if (dialValue(value) == null || !c) return undefined; /* never send a target HA can't read */
   const dual = c.target == null && c.low != null && c.high != null;
   if (dual) {
     const shift = value - c.low;
@@ -32,7 +34,7 @@ export function createTargetControl(onChange) {
   let sendTimer = null;
   let forgetTimer = null;
 
-  const set = (value) => { pending = value; onChange(); };
+  const set = (value) => { pending = dialValue(value); onChange(); };
   const forgetLater = () => {
     clearTimeout(forgetTimer);
     forgetTimer = setTimeout(() => { if (!sendTimer) set(null); }, FORGET_AFTER_MS);
@@ -49,7 +51,8 @@ export function createTargetControl(onChange) {
     nudge(hass, facts, steps) {
       const c = facts.climate;
       if (!c) return;
-      const base = pending ?? c.target ?? c.low ?? c.min;
+      const base = [pending, c.target, c.low, c.min].find((v) => dialValue(v) != null);
+      if (base == null) return;
       set(clamp(roundTo(base + steps * c.step, c.step), c.min, c.max));
       clearTimeout(sendTimer);
       sendTimer = setTimeout(() => sendNow(hass, facts), SEND_AFTER_MS);

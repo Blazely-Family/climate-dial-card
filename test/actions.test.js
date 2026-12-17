@@ -103,3 +103,25 @@ test("target step: the card can set its own step (whole degrees)", async () => {
   assert.equal(applyTargetStep({ step: 0.5 }, {}).step, 0.5, "unset keeps the device's own");
   assert.equal(applyTargetStep(null, { target_step: 1 }), null);
 });
+
+test("target control: a NaN from the dial is never sent, and − / + still work after it", async () => {
+  const { createTargetControl } = await import("../src/nodes/act-temperature.js");
+  const hass = hassWith(ducted);
+  const facts = buildView(hass, { entity: Object.keys(ducted).find((id) => id.startsWith("climate.")) }, null).facts;
+  const control = createTargetControl(() => {});
+  control.preview(NaN);
+  assert.equal(control.pending, null, "a NaN preview shows nothing");
+  control.commit(hass, facts, NaN);
+  assert.deepEqual(hass.calls, [], "a NaN release sends nothing");
+  control.nudge(hass, facts, -1);
+  assert.equal(control.pending, facts.climate.target - facts.climate.step, "− steps down from HA's target");
+});
+
+test("dial value check: only real numbers pass", async () => {
+  const { dialValue } = await import("../src/nodes/dial-value.js");
+  assert.equal(dialValue(21), 21);
+  assert.equal(dialValue(NaN), null);
+  assert.equal(dialValue(undefined), null);
+  assert.equal(dialValue("21"), null);
+  assert.equal(dialValue(Infinity), null);
+});

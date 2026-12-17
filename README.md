@@ -119,7 +119,7 @@ hass + config
    ▼  4. PARTS    (render/*.js)          view → HA elements (made once, updated after)
    │     header (plain fans), dial, reading-arcs, centre, target-face, readings-face, fan-face, fan-button, options, fan-picker, fan-strip, mode-row, glow
    ▼  5. ACTIONS  (act-*.js)             presses → service calls
-         act-mode (rules across climate/fan/power; plain fans go to act-fan-device-mode), act-fan-toggle (the plain-fan header icon), act-temperature (batched target), act-fan-speed (batched fan speed on the dial),
+         act-mode (rules across climate/fan/power; plain fans go to act-fan-device-mode), act-fan-toggle (the plain-fan header icon), act-temperature (batched target; dial-value drops non-numbers from the dial), act-fan-speed (batched fan speed on the dial),
          act-hold (keeps a picked mode, level or option on screen until HA agrees), act-recheck (asks HA to
          read the device again when a pick hasn't shown up 1 s, and again 3 s, after its calls finished),
          remember-mode-targets (a picked mode shows its last target until the device answers), act-card (tap/hold/double tap)
