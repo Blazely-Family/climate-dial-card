@@ -5,14 +5,17 @@
  *      update(el, view) with view.dial = { kind, min, max, step, value, current, mode, inactive, disabled }
  * Out: the slider element
  * Colour comes from --control-circular-slider-color, set from the mode's tone.
+ * Values that aren't real numbers are dropped (see dial-value).
  */
+import { dialValue } from "../dial-value.js";
+
 export function create(handlers) {
   const el = document.createElement("ha-control-circular-slider");
   el.className = "dial-slider";
   el.dataset.control = "dial";
   el.setAttribute("prevent-interaction-on-scroll", "");
-  el.addEventListener("value-changing", (e) => { e.stopPropagation(); if (e.detail?.value != null) handlers.preview(e.detail.value, el.dataset.kind); });
-  el.addEventListener("value-changed", (e) => { e.stopPropagation(); if (e.detail?.value != null) handlers.commit(e.detail.value, el.dataset.kind); });
+  el.addEventListener("value-changing", (e) => { e.stopPropagation(); const v = dialValue(e.detail?.value); if (v != null) handlers.preview(v, el.dataset.kind); });
+  el.addEventListener("value-changed", (e) => { e.stopPropagation(); const v = dialValue(e.detail?.value); if (v != null) handlers.commit(v, el.dataset.kind); });
   return el;
 }
 

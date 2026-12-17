@@ -12,6 +12,7 @@
  *      handlers.touchPicker()
  *      update(el, view) with view.levels, view.picker, view.shortcuts, view.fanOn
  * Out: a div.fan-picker
+ * HA updates never move the slider while it is being dragged (slider.pressed).
  */
 import { ICONS } from "../icons.js";
 
@@ -102,7 +103,9 @@ export function update(el, view) {
 
   const slider = el.querySelector(".speed");
   slider.max = Math.max(2, speeds.length);
-  slider.value = view.fanOn && cur && !cur.auto ? speeds.indexOf(cur) + 1 : undefined;
+  /* While a finger is on the slider it owns its value: writing HA's (older) speed here on every
+     update snapped the handle back mid-drag. After release the held pick shows until HA agrees. */
+  if (!slider.pressed) slider.value = view.fanOn && cur && !cur.auto ? speeds.indexOf(cur) + 1 : undefined;
   slider.label = "Fan speed";
   slider.disabled = view.dial.disabled;
   drawTicks(slider.querySelector(".ticks"), speeds.length);
