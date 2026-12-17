@@ -39,10 +39,12 @@ export function createFanSpeedControl(onChange) {
     clearTimeout(forgetTimer);
     forgetTimer = setTimeout(() => { if (!sendTimer) set(null); }, FORGET_AFTER_MS);
   };
-  const sendNow = (hass, levels) => {
+  /* Sends the speed it is given, not "whatever pending is by then" (a redraw can drop pending
+     when HA already reports that speed; same fix as act-temperature 0.3.5). */
+  const sendNow = (hass, levels, speed) => {
     clearTimeout(sendTimer);
     sendTimer = null;
-    const level = levelAt(levels, pending);
+    const level = speed == null ? null : levelAt(levels, speed);
     if (level) level.run(hass);
     forgetLater();
   };
@@ -55,12 +57,12 @@ export function createFanSpeedControl(onChange) {
       const base = pending ?? currentSpeed(levels);
       const next = Math.min(count, Math.max(lowestSpeed(levels), base + steps));
       if (next === base || (steps < 0 && next > base)) return;
-      set(next);
       clearTimeout(sendTimer);
-      sendTimer = setTimeout(() => sendNow(hass, levels), SEND_AFTER_MS);
+      sendTimer = setTimeout(() => sendNow(hass, levels, next), SEND_AFTER_MS); /* armed before set(), so sync() keeps it */
+      set(next);
     },
     preview(speed) { set(speed); },
-    commit(hass, levels, speed) { set(speed); sendNow(hass, levels); },
+    commit(hass, levels, speed) { sendNow(hass, levels, speed); set(speed); },
     sync(levels) {
       if (pending != null && !sendTimer && currentSpeed(levels) === pending) {
         clearTimeout(forgetTimer);

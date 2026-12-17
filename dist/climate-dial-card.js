@@ -740,10 +740,10 @@ function createFanSpeedControl(onChange) {
       if (!sendTimer) set(null);
     }, FORGET_AFTER_MS);
   };
-  const sendNow = (hass, levels) => {
+  const sendNow = (hass, levels, speed) => {
     clearTimeout(sendTimer);
     sendTimer = null;
-    const level = levelAt(levels, pending);
+    const level = speed == null ? null : levelAt(levels, speed);
     if (level) level.run(hass);
     forgetLater();
   };
@@ -757,16 +757,16 @@ function createFanSpeedControl(onChange) {
       const base = pending ?? currentSpeed(levels);
       const next = Math.min(count, Math.max(lowestSpeed(levels), base + steps));
       if (next === base || steps < 0 && next > base) return;
-      set(next);
       clearTimeout(sendTimer);
-      sendTimer = setTimeout(() => sendNow(hass, levels), SEND_AFTER_MS);
+      sendTimer = setTimeout(() => sendNow(hass, levels, next), SEND_AFTER_MS);
+      set(next);
     },
     preview(speed) {
       set(speed);
     },
     commit(hass, levels, speed) {
+      sendNow(hass, levels, speed);
       set(speed);
-      sendNow(hass, levels);
     },
     sync(levels) {
       if (pending != null && !sendTimer && currentSpeed(levels) === pending) {
@@ -2031,7 +2031,7 @@ function update12(el, view) {
   if (el._preview == null) drawReadout(el, view, null);
   const slider = el.querySelector(".speed");
   slider.max = Math.max(2, speeds.length);
-  slider.value = view.fanOn && cur && !cur.auto ? speeds.indexOf(cur) + 1 : void 0;
+  if (!slider.pressed) slider.value = view.fanOn && cur && !cur.auto ? speeds.indexOf(cur) + 1 : void 0;
   slider.label = "Fan speed";
   slider.disabled = view.dial.disabled;
   drawTicks(slider.querySelector(".ticks"), speeds.length);
